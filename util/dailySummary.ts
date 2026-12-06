@@ -40,22 +40,11 @@ export interface WeeklyDigestInput {
 	bulletinTitle?: string
 }
 
-// Legacy shape still sent by plugin/menuScraping.ts until the scheduler unit
-// passes `date`. Drop this overload when that call site is migrated.
-interface LegacyDailySummaryInput extends Omit<DailySummaryInput, 'date'> {
-	date?: Date
-	dateStr: string
-}
-
 const BULLET = '   • '
 const EMPTY_SUMMARY = '   • _Sem informações disponíveis hoje._'
 
-export function generateDailySummary(input: DailySummaryInput): Promise<string>
-export function generateDailySummary(input: LegacyDailySummaryInput): Promise<string>
-export async function generateDailySummary(
-	input: DailySummaryInput | LegacyDailySummaryInput,
-): Promise<string> {
-	const date = resolveInputDate(input)
+export async function generateDailySummary(input: DailySummaryInput): Promise<string> {
+	const { date } = input
 	const title = formatHeaderTitle(input.bulletinTitle ?? await getNextBulletinTitle())
 	const blocks: string[] = [`${title} - *${formatWeekdayFullDate(date)}*`]
 
@@ -122,15 +111,6 @@ function formatHeaderTitle(raw: string): string {
 		return `${match[1].trim()} *${match[2].trim()}*`
 	}
 	return `*${t}*`
-}
-
-function resolveInputDate(input: DailySummaryInput | LegacyDailySummaryInput): Date {
-	if (input.date) return input.date
-	const dateStr = 'dateStr' in input ? input.dateStr : ''
-	const match = /^(\d{1,2})\/(\d{1,2})$/.exec(dateStr)
-	if (!match) return new Date()
-	const now = new Date()
-	return new Date(now.getFullYear(), Number(match[2]) - 1, Number(match[1]), 12)
 }
 
 function addDays(date: Date, days: number): Date {
