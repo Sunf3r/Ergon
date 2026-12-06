@@ -1,16 +1,10 @@
 // menuDates_test - pure tests for menu date helpers
+import { calendarYearsForWindow, menuRssUrlFor, menuUrlFor, nextWeekdays } from './menuDates.ts'
 import { deepEqual, strictEqual } from 'node:assert/strict'
-import {
-	calendarYearsForWindow,
-	menuRssUrlFor,
-	menuUrlFor,
-	nextWeekdays,
-	weekRangeLabel,
-} from './menuDates.ts'
-import { sendWeeklyDigest } from '@plugin/weeklyDigest.ts'
 import type { ParsedMenuResult } from '@util/menuParser.ts'
-import type { WeatherReport } from '@util/weather.ts'
 import type { CalendarCache } from '@util/calendarCache.ts'
+import { sendWeeklyDigest } from '@plugin/weeklyDigest.ts'
+import type { WeatherReport } from '@util/weather.ts'
 
 Deno.test('menuDates: builds menu and rss urls', () => {
 	const date = new Date(2026, 11, 7)
@@ -39,11 +33,6 @@ Deno.test('menuDates: nextWeekdays skips weekends', () => {
 		days.map((d) => d.getDate()),
 		[7, 8, 9, 10, 11],
 	)
-})
-
-Deno.test('menuDates: weekRangeLabel formats dd/mm range', () => {
-	const dates = [new Date(2026, 11, 7), new Date(2026, 11, 13)]
-	strictEqual(weekRangeLabel(dates), '07/12 a 13/12')
 })
 
 Deno.test('menuDates: calendarYearsForWindow crosses year boundary', () => {

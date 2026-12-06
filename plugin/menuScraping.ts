@@ -2,16 +2,16 @@
 // Schedules menu sends, update checks and calendar cron
 // Builds summary with weather and calendar events
 import { analyzeCalendarEvents, type ClassifiedCalendar } from '@util/calendarAnalytics.ts'
-import { loadCalendarCache } from '@util/calendarCache.ts'
 import { type ParsedMenuResult, parseMenuHtml, parseMenuRss } from '@util/menuParser.ts'
+import { diffMenus, type MenuChange, menuSignature } from '@util/menuDiff.ts'
 import { chooseMenu, shouldRetry } from '@util/menuSelection.ts'
 import { updateCalendarCache } from '@plugin/calendarParser.ts'
+import { menuRssUrlFor, menuUrlFor } from '@util/menuDates.ts'
 import { generateDailySummary } from '@util/dailySummary.ts'
-import { diffMenus, type MenuChange, menuSignature } from '@util/menuDiff.ts'
+import { loadCalendarCache } from '@util/calendarCache.ts'
 import { delay, randomDelay } from '@util/functions.ts'
 import { fetchWeatherForecast } from '@util/weather.ts'
 import { sendMsg } from '@util/msgAbstractions.ts'
-import { menuRssUrlFor, menuUrlFor } from '@util/menuDates.ts'
 import cache from '@plugin/cache.ts'
 
 let day = '',
@@ -249,6 +249,7 @@ export async function sendURMenu(
 }
 
 async function fetchMenuSource(url: string): Promise<string> {
+	// Timeout so a hung RU site never wedges the bulletin; retries handle transient drops.
 	const res = await fetch(url, { signal: AbortSignal.timeout(10_000) })
 	if (!res.ok) throw new Error(`status=${res.status} url=${url}`)
 	return await res.text()
@@ -292,6 +293,7 @@ export default async function scrapURMenu(
 	)
 	if (!canRetry) return null
 
+	// Retry transient failures up to 5 times with 30s backoff + random jitter.
 	if (retries >= 5) {
 		print('MENUSCRAP', 'Max retries reached, giving up', 'red')
 		return null

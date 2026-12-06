@@ -31,15 +31,6 @@ export function nextWeekdays(from: Date, count: number): Date[] {
 	return result
 }
 
-export function weekRangeLabel(dates: Date[]): string {
-	if (dates.length === 0) return ''
-	const first = dates[0]
-	const last = dates[dates.length - 1]
-	return `${pad2(first.getDate())}/${pad2(first.getMonth() + 1)} a ${pad2(last.getDate())}/${
-		pad2(last.getMonth() + 1)
-	}`
-}
-
 export function calendarYearsForWindow(now: Date, days: number): number[] {
 	const years = new Set<number>()
 	years.add(now.getFullYear())
