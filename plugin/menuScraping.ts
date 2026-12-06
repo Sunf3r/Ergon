@@ -38,7 +38,7 @@ export function scheduleURMenuMsg() {
 	})
 
 	// weekly digest every Sunday 21:00 UTC (18:00 America/Sao_Paulo)
-	Deno.cron('Send Weekly Digest', '0 21 * * 0', async () => {
+	Deno.cron('Send Weekly Digest', '0 21 * * 7', async () => {
 		try {
 			const { sendWeeklyDigest } = await import('@plugin/weeklyDigest.ts')
 			await sendWeeklyDigest()
