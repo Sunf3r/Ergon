@@ -119,9 +119,11 @@ deaf-session watchdog) -> dynamic `import('@plugin/bridge.ts'):startBridge()` ->
   @wa`, plus npm/jsr
   deps), `unstable: ["cron"]`, fmt (tabs, single quotes, no semicolons, width 100), lint (excludes
   `no-explicit-any`, `no-import-prefix`, `no-unversioned-import`), compiler types
-  (`conf/types/global.d.ts`), tasks: `setup`, `setup:medium`, `setup:strong`, `wizard`, `update`,
-  `start`, `start:dev`, `restart`, `stop`, `db:gen/push/pull`, `reset`, `check`, `lint`, `fmt`,
-  `verify`, `dev`, `translate`.
+  (`conf/types/global.d.ts`), permission sets: `default` (env/read/write/sys/ffi, least-privilege;
+  no net/run), `test.permissions = "default"`; tasks: `setup`, `setup:medium`, `setup:strong`,
+  `wizard`, `update`, `start`, `start:dev`, `restart`, `stop`, `db:gen/push/pull`, `reset`, `check`,
+  `lint`, `fmt`, `verify`, `test` (`deno test -P`), `dev`, `translate`. Plain `deno test` needs `-P`
+  because Deno requires explicit opt-in.
 - `plugin/bridge/deno.jsonc`: same style config scoped to the bridge, same dep pins.
 - `conf/.env` (see `conf/.env.example`): `TZ`, `DEVS` (owner LIDs, `|` split), `GROUPS1`/`GROUPS2`
   (announcement targets), optional `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`,
