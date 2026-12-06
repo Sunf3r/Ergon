@@ -177,3 +177,27 @@ Deno.test('menuSummary: tomorrow line falls back to breakfast when no lunch/dinn
 		'   🔭 *Amanhã:* ter, 08/12 - ☕ 🍞 pão de milho',
 	)
 })
+
+Deno.test('menuSummary: renders tomorrow breakfast line when today has no menu', () => {
+	const breakfast = {
+		items: [],
+		bread: 'pão de milho',
+		milk: '',
+		coffee: '',
+		fruit: '',
+		juice: '',
+		rawBlock: '',
+	}
+	const tomorrow = { hasMenu: true, breakfast, rawFullText: '' }
+	const missing = '   • _Cardápio ainda não divulgado (ou RU fechado)._'
+	const lines = formatMenuBlock(null, {
+		dateLabel: 'dom, 06/12',
+		tomorrow,
+		tomorrowLabel: 'seg, 07/12',
+	})
+	deepEqual(lines, [
+		'🍽️ *RU* (dom, 06/12)',
+		missing,
+		'   🔭 *Amanhã:* seg, 07/12 - ☕ 🍞 pão de milho',
+	])
+})
