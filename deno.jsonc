@@ -67,8 +67,21 @@
 		"lint": "deno lint",
 		"fmt": "deno fmt",
 		"verify": "deno check && deno lint && deno fmt --check",
+		"test": "deno test -P",
 		"dev": "DEV=1 NODE_EXTRA_CA_CERTS=conf/smufesrootca.pem deno run -A --watch-hmr --v8-flags=--expose-gc --env=conf/.env wa.ts",
 		"translate": "deno run -A npm:@parvineyvazov/json-translator locale/pt.json -m google -f pt -t en es fr de"
+	},
+	"permissions": {
+		"default": {
+			"env": true,
+			"read": true,
+			"write": true,
+			"sys": true,
+			"ffi": true
+		}
+	},
+	"test": {
+		"permissions": "default"
 	},
 	"compilerOptions": {
 		"module": "NodeNext",

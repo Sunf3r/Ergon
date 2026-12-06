@@ -15,10 +15,11 @@ Global defaults: ~/.config/opencode/AGENTS.md
 ## Commands
 
 - deno task dev; start:dev; start/restart/stop; db:gen/push/pull; wizard; check; lint; fmt; verify;
-  reset; setup[:medium|:strong]; translate; update variants.
+  test; reset; setup[:medium|:strong]; translate; update variants.
 - Bridge find-id: deno run -A --env=conf/.env plugin/bridge/mod.ts -- --find-id
-- Verify order: deno check -> deno lint -> deno fmt (no file args), then targeted smoke. Tests in
-  util/*_test.ts run with deno test; run only touched suites; never claim unrun tests.
+- Verify order: deno check -> deno lint -> deno fmt (no file args), then deno task test (deno test
+  -P; the permission set). Tests in util/*_test.ts run with deno test -P; plain deno test needs -P
+  because Deno requires explicit opt-in. Run only touched suites; never claim unrun tests.
 
 ## Map
 
@@ -50,7 +51,8 @@ Global defaults: ~/.config/opencode/AGENTS.md
 
 ## Verify
 
-- deno check -> deno lint -> deno fmt (no file args), then targeted smoke.
+- deno check -> deno lint -> deno fmt (no file args), then deno task test (deno test -P). Plain deno
+  test needs -P because Deno requires explicit opt-in.
   Auth/perm/bridge/sticker/media/download/network changes require RSS/cap-budget check. Secret
   scan + permission-matrix recheck (ARCHITECTURE sections 6/13) before release.
 - If a check fails, investigate; never hide; state unrun checks.
