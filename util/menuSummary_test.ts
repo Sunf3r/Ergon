@@ -112,8 +112,12 @@ Deno.test('menuSummary: formats the menu block with hours, tomorrow line and no 
 
 Deno.test('menuSummary: formats the missing menu line when there is no menu', () => {
 	const missing = '   • _Cardápio ainda não divulgado (ou RU fechado)._'
-	deepEqual(formatMenuBlock(null), [missing])
-	deepEqual(formatMenuBlock({ hasMenu: false, rawFullText: '' }), [missing])
+	deepEqual(formatMenuBlock(null), ['🍽️ *RU*', missing])
+	deepEqual(formatMenuBlock({ hasMenu: false, rawFullText: '' }), ['🍽️ *RU*', missing])
+	deepEqual(formatMenuBlock(null, { dateLabel: 'seg, 07/12' }), [
+		'🍽️ *RU* (seg, 07/12)',
+		missing,
+	])
 })
 
 Deno.test('menuSummary: omits the tomorrow line when there is no tomorrow menu', () => {
@@ -153,4 +157,23 @@ Deno.test('menuSummary: formats the tomorrow line from the next day menu', () =>
 
 	strictEqual(formatTomorrowLine(null, 'ter, 08/12'), '')
 	strictEqual(formatTomorrowLine({ hasMenu: false, rawFullText: '' }, 'ter, 08/12'), '')
+})
+
+Deno.test('menuSummary: tomorrow line falls back to breakfast when no lunch/dinner', () => {
+	const breakfast = {
+		items: [],
+		bread: 'pão de milho',
+		milk: '',
+		coffee: '',
+		fruit: '',
+		juice: '',
+		rawBlock: '',
+	}
+	strictEqual(
+		formatTomorrowLine(
+			{ hasMenu: true, breakfast, rawFullText: '' },
+			'ter, 08/12',
+		),
+		'   🔭 *Amanhã:* ter, 08/12 - ☕ 🍞 pão de milho',
+	)
 })

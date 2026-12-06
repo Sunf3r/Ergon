@@ -32,7 +32,10 @@ export function formatMenuBlock(
 	menu: ParsedMenuResult | null,
 	opts?: { dateLabel?: string; tomorrow?: ParsedMenuResult | null; tomorrowLabel?: string },
 ): string[] {
-	if (!menu || !menu.hasMenu) return [MISSING_MENU_LINE]
+	if (!menu || !menu.hasMenu) {
+		const dateSuffix = opts?.dateLabel ? ` (${opts.dateLabel})` : ''
+		return [`🍽️ *RU*${dateSuffix}`, MISSING_MENU_LINE]
+	}
 
 	const dateSuffix = opts?.dateLabel ? ` (${opts.dateLabel})` : ''
 	const lines: string[] = [`🍽️ *RU*${dateSuffix}`]
@@ -72,10 +75,15 @@ export function formatMenuBlock(
 export function formatTomorrowLine(menu: ParsedMenuResult | null, label: string): string {
 	if (!menu || !menu.hasMenu) return ''
 	const meal = menu.lunch ?? menu.dinner
-	const dishParts: string[] = []
-	if (meal?.mainDish) dishParts.push(meal.mainDish)
-	if (meal?.optionDish) dishParts.push(meal.optionDish)
-	const dish = dishParts.join(' / ')
-	if (!dish) return ''
-	return `   🔭 *Amanhã:* ${label} - ${dish}`
+	if (meal?.mainDish) {
+		const dishParts: string[] = [meal.mainDish]
+		if (meal.optionDish) dishParts.push(meal.optionDish)
+		const dish = dishParts.join(' / ')
+		if (dish) return `   🔭 *Amanhã:* ${label} - ${dish}`
+	}
+	if (menu.breakfast) {
+		const breakfastLine = formatBreakfastLine(menu.breakfast)
+		if (breakfastLine) return `   🔭 *Amanhã:* ${label} - ☕ ${breakfastLine}`
+	}
+	return ''
 }
