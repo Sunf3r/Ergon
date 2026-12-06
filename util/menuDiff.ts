@@ -19,7 +19,6 @@ const COMPARED_FIELDS = [
 type ComparedField = (typeof COMPARED_FIELDS)[number]
 
 const BREAKFAST_FIELDS = ['bread', 'milk', 'coffee', 'fruit', 'juice'] as const
-type BreakfastField = (typeof BREAKFAST_FIELDS)[number]
 
 function normalize(value: string | undefined): string {
 	return (value ?? '').trim().toLowerCase()
@@ -70,6 +69,15 @@ export function diffMenus(
 	next: ParsedMenuResult | null,
 ): MenuChange[] {
 	const changes: MenuChange[] = []
+
+	if (prev && next && prev.hasMenu !== next.hasMenu) {
+		changes.push({
+			meal: 'RU',
+			field: 'cardápio',
+			from: prev.hasMenu ? 'publicado' : 'indisponível',
+			to: next.hasMenu ? 'publicado' : 'indisponível',
+		})
+	}
 
 	const prevBreakfast = prev?.breakfast
 	const nextBreakfast = next?.breakfast

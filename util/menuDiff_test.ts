@@ -142,6 +142,16 @@ Deno.test('menuDiff: preserves original casing in changes while comparing trimme
 	deepEqual(diffMenus(menuWithLunch('Feijoada '), menuWithLunch('FEIJOADA')), [])
 })
 
+Deno.test('menuDiff: reports the cardápio state change when availability differs', () => {
+	deepEqual(
+		diffMenus(
+			{ hasMenu: true, lunch: { mainDish: 'feijoada', rawBlock: '' }, rawFullText: '' },
+			{ hasMenu: false, lunch: { mainDish: 'feijoada', rawBlock: '' }, rawFullText: '' },
+		),
+		[{ meal: 'RU', field: 'cardápio', from: 'publicado', to: 'indisponível' }],
+	)
+})
+
 Deno.test('menuDiff: builds a stable normalized signature', () => {
 	const a = menuWithLunch('Feijoada')
 	const b = menuWithLunch('feijoada')
