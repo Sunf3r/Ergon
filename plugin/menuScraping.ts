@@ -47,6 +47,16 @@ export function scheduleURMenuMsg() {
 		}
 	})
 
+	// temporary one-shot catch-up for the missed 18:00 BRT digest; remove after it fires
+	Deno.cron('Weekly Digest Catch-up', '30 21 * * SUN', async () => {
+		try {
+			const { sendWeeklyDigest } = await import('@plugin/weeklyDigest.ts')
+			await sendWeeklyDigest()
+		} catch (e) {
+			print('MENUSCRAP', 'Failed to send weekly catch-up digest', e, 'red')
+		}
+	})
+
 	if (typeof print === 'function') print('MENUSCRAP', 'Cron schedules registered', 'green')
 
 	// run once on startup
