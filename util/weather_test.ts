@@ -34,7 +34,7 @@ function hourlyToday(): {
 
 // Open-Meteo-like payload, 7 days + hourly rain for today.
 function fixture(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-	const dates = Array.from({ length: 7 }, (_, i) => {
+	const dates = Array.from({ length: 8 }, (_, i) => {
 		const d = new Date(`${TODAY}T00:00:00Z`)
 		d.setUTCDate(d.getUTCDate() + i)
 		return d.toISOString().slice(0, 10)
@@ -45,14 +45,14 @@ function fixture(overrides: Record<string, unknown> = {}): Record<string, unknow
 		timezone: 'America/Sao_Paulo',
 		daily: {
 			time: dates,
-			weather_code: [61, 1, 2, 3, 0, 63, 0],
-			temperature_2m_max: [27, 26, 25, 24, 23, 28, 26],
-			temperature_2m_min: [18, 17, 16, 15, 14, 19, 18],
-			apparent_temperature_max: [25, 24, 23, 22, 21, 27, 24],
-			apparent_temperature_min: [17, 16, 15, 14, 13, 18, 16],
-			precipitation_probability_max: [80, 30, 10, 0, 0, 10, 5],
-			precipitation_sum: [1.5, 0.2, 0, 0, 0, 0.1, 0],
-			uv_index_max: [9, 8, 7, 6, 10, 11, 8],
+			weather_code: [61, 1, 2, 3, 0, 63, 0, 1],
+			temperature_2m_max: [27, 26, 25, 24, 23, 28, 26, 25],
+			temperature_2m_min: [18, 17, 16, 15, 14, 19, 18, 17],
+			apparent_temperature_max: [25, 24, 23, 22, 21, 27, 24, 23],
+			apparent_temperature_min: [17, 16, 15, 14, 13, 18, 16, 15],
+			precipitation_probability_max: [80, 30, 10, 0, 0, 10, 5, 0],
+			precipitation_sum: [1.5, 0.2, 0, 0, 0, 0.1, 0, 0],
+			uv_index_max: [9, 8, 7, 6, 10, 11, 8, 7],
 		},
 		hourly: hourlyToday(),
 		...overrides,
@@ -73,7 +73,7 @@ Deno.test('parseWeatherForecast rejects unusable shapes', () => {
 Deno.test('parseWeatherForecast builds 7 days with days[0] === today', () => {
 	const report = parseWeatherForecast(fixture())
 	assert(report !== null)
-	assertEquals(report.days.length, 7)
+	assertEquals(report.days.length, 8)
 	assertEquals(report.today, report.days[0])
 	assert(report.days[0] === report.today)
 	assertEquals(report.today.date, TODAY)
@@ -110,7 +110,7 @@ Deno.test('apparent temperature falls back to real temperature when missing', ()
 Deno.test('WMO map: known codes, storm >= 95, unknown fallback', () => {
 	const stormData = fixture()
 	const stormDaily = stormData.daily as Record<string, unknown>
-	stormDaily.weather_code = [95, 1, 1, 1, 1, 1, 1]
+	stormDaily.weather_code = [95, 1, 1, 1, 1, 1, 1, 1]
 	const storm = parseWeatherForecast(stormData)
 	assert(storm !== null)
 	assertEquals(storm.today.storm, true)
@@ -119,7 +119,7 @@ Deno.test('WMO map: known codes, storm >= 95, unknown fallback', () => {
 
 	const hailData = fixture()
 	const hailDaily = hailData.daily as Record<string, unknown>
-	hailDaily.weather_code = [99, 1, 1, 1, 1, 1, 1]
+	hailDaily.weather_code = [99, 1, 1, 1, 1, 1, 1, 1]
 	const hail = parseWeatherForecast(hailData)
 	assert(hail !== null)
 	assertEquals(hail.today.storm, true)
@@ -127,7 +127,7 @@ Deno.test('WMO map: known codes, storm >= 95, unknown fallback', () => {
 	// code 82 uses ⛈️ emoji but is NOT a storm (code < 95)
 	const violentData = fixture()
 	const violentDaily = violentData.daily as Record<string, unknown>
-	violentDaily.weather_code = [82, 1, 1, 1, 1, 1, 1]
+	violentDaily.weather_code = [82, 1, 1, 1, 1, 1, 1, 1]
 	const violent = parseWeatherForecast(violentData)
 	assert(violent !== null)
 	assertEquals(violent.today.storm, false)
@@ -135,7 +135,7 @@ Deno.test('WMO map: known codes, storm >= 95, unknown fallback', () => {
 
 	const unknownData = fixture()
 	const unknownDaily = unknownData.daily as Record<string, unknown>
-	unknownDaily.weather_code = [4, 1, 1, 1, 1, 1, 1]
+	unknownDaily.weather_code = [4, 1, 1, 1, 1, 1, 1, 1]
 	const unknown = parseWeatherForecast(unknownData)
 	assert(unknown !== null)
 	assertEquals(unknown.today.condition, 'Tempo aberto')
@@ -192,24 +192,24 @@ Deno.test('tip logic pt-BR', () => {
 
 	const hotData = fixture()
 	const hotDaily = hotData.daily as Record<string, unknown>
-	hotDaily.weather_code = [0, 0, 0, 0, 0, 0, 0]
-	hotDaily.precipitation_probability_max = [0, 0, 0, 0, 0, 0, 0]
-	hotDaily.precipitation_sum = [0, 0, 0, 0, 0, 0, 0]
-	hotDaily.temperature_2m_max = [33, 30, 30, 30, 30, 30, 30]
-	hotDaily.apparent_temperature_max = [34, 30, 30, 30, 30, 30, 30]
+	hotDaily.weather_code = [0, 0, 0, 0, 0, 0, 0, 0]
+	hotDaily.precipitation_probability_max = [0, 0, 0, 0, 0, 0, 0, 0]
+	hotDaily.precipitation_sum = [0, 0, 0, 0, 0, 0, 0, 0]
+	hotDaily.temperature_2m_max = [33, 30, 30, 30, 30, 30, 30, 30]
+	hotDaily.apparent_temperature_max = [34, 30, 30, 30, 30, 30, 30, 30]
 	const hot = parseWeatherForecast(hotData)
 	assert(hot !== null)
 	assertEquals(hot.tip, 'Muito calor, hidrate-se! 💧')
 
 	const coolData = fixture()
 	const coolDaily = coolData.daily as Record<string, unknown>
-	coolDaily.weather_code = [0, 0, 0, 0, 0, 0, 0]
-	coolDaily.precipitation_probability_max = [0, 0, 0, 0, 0, 0, 0]
-	coolDaily.precipitation_sum = [0, 0, 0, 0, 0, 0, 0]
-	coolDaily.temperature_2m_min = [15, 15, 15, 15, 15, 15, 15]
-	coolDaily.temperature_2m_max = [24, 24, 24, 24, 24, 24, 24]
-	coolDaily.apparent_temperature_min = [14, 14, 14, 14, 14, 14, 14]
-	coolDaily.apparent_temperature_max = [23, 23, 23, 23, 23, 23, 23]
+	coolDaily.weather_code = [0, 0, 0, 0, 0, 0, 0, 0]
+	coolDaily.precipitation_probability_max = [0, 0, 0, 0, 0, 0, 0, 0]
+	coolDaily.precipitation_sum = [0, 0, 0, 0, 0, 0, 0, 0]
+	coolDaily.temperature_2m_min = [15, 15, 15, 15, 15, 15, 15, 15]
+	coolDaily.temperature_2m_max = [24, 24, 24, 24, 24, 24, 24, 24]
+	coolDaily.apparent_temperature_min = [14, 14, 14, 14, 14, 14, 14, 14]
+	coolDaily.apparent_temperature_max = [23, 23, 23, 23, 23, 23, 23, 23]
 	const cool = parseWeatherForecast(coolData)
 	assert(cool !== null)
 	assertEquals(cool.tip, 'Manhã/noite fresca! 🧥')
@@ -248,7 +248,7 @@ Deno.test('formatWeatherBlock exact pt-BR lines', () => {
 Deno.test('formatWeatherBlock: storm prepends alert + caution', () => {
 	const data = fixture()
 	const stormDaily = data.daily as Record<string, unknown>
-	stormDaily.weather_code = [95, 1, 1, 1, 1, 1, 1]
+	stormDaily.weather_code = [95, 1, 1, 1, 1, 1, 1, 1]
 	const report = parseWeatherForecast(data)
 	assert(report !== null)
 	const lines = formatWeatherBlock(report)
@@ -263,7 +263,7 @@ Deno.test('formatWeatherBlock: storm prepends alert + caution', () => {
 Deno.test('formatWeatherBlock: UV extremo at >= 11', () => {
 	const data = fixture()
 	const uvDaily = data.daily as Record<string, unknown>
-	uvDaily.uv_index_max = [11, 8, 8, 8, 8, 8, 8]
+	uvDaily.uv_index_max = [11, 8, 8, 8, 8, 8, 8, 8]
 	const report = parseWeatherForecast(data)
 	assert(report !== null)
 	const lines = formatWeatherBlock(report)

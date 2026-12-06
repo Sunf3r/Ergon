@@ -55,6 +55,7 @@ function weatherReport(overrides: Partial<WeatherReport> = {}): WeatherReport {
 			rainProb: 20,
 		}),
 		weatherDay({ date: '2026-12-13' }),
+		weatherDay({ date: '2026-12-14' }),
 	]
 	return {
 		today: days[0],
@@ -196,7 +197,6 @@ const DAILY_GOLDEN = `*Boletim CEUNES* - *seg, 07/12/2026*
    📌 *Em andamento:* Matrícula _(até 09/12/2026, em 2 dias)_
    ⏭️ *Próximos 7 dias*
       ter, 08/12 - Prazo TCC _(estudante)_
-      qua, 09/12 - Feriado de Natal _(coordenação)_
    🔄 Atualizado 06/12 21:00`
 
 const WEEKLY_GOLDEN = `🗓️ *SEMANA CEUNES* - 07/12 a 13/12
@@ -212,13 +212,13 @@ const WEEKLY_GOLDEN = `🗓️ *SEMANA CEUNES* - 07/12 a 13/12
    • qua, 09/12: ☀️ 18-27°C, chuva 10%
    • qui, 10/12: 🌧️ 18-27°C, chuva 90%
    • sex, 11/12: ⛅ 18-27°C, chuva 30%
-   • sab, 12/12: 🌤️ 18-27°C, chuva 20%
+   • sáb, 12/12: 🌤️ 18-27°C, chuva 20%
    • dom, 13/12: ⛅ 18-27°C, chuva 30%
 
 🍽️ *RU da semana*
    • seg, 07/12: feijoada _(Opção: quibe de abóbora)_
    • ter, 08/12: feijoada _(Opção: quibe de abóbora)_
-   • qua, 09/12: _cardápio não divulgado_
+   • qua, 09/12: _fechado (feriado)_
    • qui, 10/12: feijoada _(Opção: quibe de abóbora)_
    • sex, 11/12: feijoada _(Opção: quibe de abóbora)_
 
@@ -227,7 +227,6 @@ const WEEKLY_GOLDEN = `🗓️ *SEMANA CEUNES* - 07/12 a 13/12
 
 🛑 *Feriados*
    • qua, 09/12 - Feriado de Natal
-
    🔄 Atualizado 06/12 21:00`
 
 function dailyInput() {
@@ -350,7 +349,7 @@ Deno.test('weeklyDigest: golden week composition', async () => {
 	strictEqual(sections[3].split('\n')[0], '🍽️ *RU da semana*')
 	strictEqual(sections[4].split('\n')[0], '🎓 *Prazos*')
 	strictEqual(sections[5].split('\n')[0], '🛑 *Feriados*')
-	strictEqual(sections[6], '   🔄 Atualizado 06/12 21:00')
+	strictEqual(sections[5].split('\n').length, 3) // heading + 1 holiday + freshness
 	strictEqual(output.includes(BANNED_PREFIX), false)
 	strictEqual(output.includes('http'), false)
 })
@@ -378,5 +377,28 @@ Deno.test('weeklyDigest: empty data fallbacks keep all sections', async () => {
 	ok(output.includes('   • _Cardápios ainda não divulgados._'))
 	ok(output.includes('   • _Calendário indisponível._'))
 	ok(output.includes('   • _Horário de atualização indisponível._'))
-	strictEqual(output.split('\n\n').length, 7)
+	strictEqual(output.split('\n\n').length, 6)
+})
+
+Deno.test('weeklyDigest: weather window starts at weekStart', async () => {
+	const days = Array.from({ length: 8 }, (_, i) => {
+		const d = new Date(2026, 11, 6 + i)
+		const iso = d.toISOString().slice(0, 10)
+		return weatherDay({ date: iso })
+	})
+	const report: WeatherReport = {
+		today: days[0],
+		days,
+		windows: [],
+		tip: '',
+		formattedLine: '',
+	}
+	const output = await generateWeeklyDigest({
+		weekStart: new Date(2026, 11, 7, 12),
+		menus: [],
+		weather: report,
+		calendar: null,
+	})
+	ok(output.includes('• seg, 07/12:'))
+	ok(!output.includes('• dom, 06/12:'))
 })

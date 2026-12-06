@@ -8,11 +8,12 @@ import {
 	formatRelativeDays,
 	formatWeekdayDate,
 	formatWeekdayFullDate,
+	parseDateKey,
 } from '@util/calendarAnalytics.ts'
 import { formatMenuBlock } from '@util/menuSummary.ts'
 import { formatMenuChanges, type MenuChange } from '@util/menuDiff.ts'
 import { getNextBulletinTitle } from '@util/bulletinTitles.ts'
-import { formatWeatherBlock, type WeatherReport } from '@util/weather.ts'
+import { formatWeatherBlock, type WeatherDay, type WeatherReport } from '@util/weather.ts'
 import { type ParsedMenuResult } from '@util/menuParser.ts'
 
 export interface DailySummaryInput {
@@ -92,11 +93,16 @@ export async function generateWeeklyDigest(input: WeeklyDigestInput): Promise<st
 			]),
 		].join('\n'),
 	)
-	blocks.push(['☀️ *Clima*', ...weeklyWeatherLines(input.weather)].join('\n'))
-	blocks.push(['🍽️ *RU da semana*', ...weeklyMenuLines(input.menus)].join('\n'))
+	blocks.push(['☀️ *Clima*', ...weeklyWeatherLines(input.weather, input.weekStart)].join('\n'))
+	blocks.push(['🍽️ *RU da semana*', ...weeklyMenuLines(input.menus, input.calendar)].join('\n'))
 	blocks.push(['🎓 *Prazos*', ...weeklyDeadlineLines(input.calendar)].join('\n'))
-	blocks.push(['🛑 *Feriados*', ...weeklyHolidayLines(input.calendar)].join('\n'))
-	blocks.push(weeklyFreshnessLine(input.calendarMeta))
+	blocks.push(
+		[
+			'🛑 *Feriados*',
+			...weeklyHolidayLines(input.calendar),
+			weeklyFreshnessLine(input.calendarMeta),
+		].join('\n'),
+	)
 
 	return blocks.join('\n\n')
 }
@@ -198,21 +204,46 @@ function weeklyMenuResumo(menus: WeeklyMenuDay[]): string | null {
 	return `${BULLET}🍽️ ${available} de ${menus.length} cardápios divulgados`
 }
 
-function weeklyWeatherLines(weather: WeatherReport | null): string[] {
-	if (!weather || weather.days.length === 0) return [`${BULLET}_Previsão indisponível._`]
-	return weather.days.map((day) => {
+function weeklyWeatherDays(weather: WeatherReport | null, weekStart: Date): WeatherDay[] {
+	if (!weather || weather.days.length === 0) return []
+	const startKey = `${weekStart.getFullYear()}-${
+		String(weekStart.getMonth() + 1).padStart(2, '0')
+	}-${String(weekStart.getDate()).padStart(2, '0')}`
+	const startIndex = weather.days.findIndex((day) => day.date === startKey)
+	const from = startIndex >= 0 ? startIndex : 0
+	return weather.days.slice(from, from + 7)
+}
+
+function weeklyWeatherLines(weather: WeatherReport | null, weekStart: Date): string[] {
+	const days = weeklyWeatherDays(weather, weekStart)
+	if (days.length === 0) return [`${BULLET}_Previsão indisponível._`]
+	return days.map((day) => {
 		const date = parseIsoDay(day.date)
 		const label = date ? formatWeekdayDate(date) : day.date
 		return `${BULLET}${label}: ${day.emoji} ${day.tempMin}-${day.tempMax}°C, chuva ${day.rainProb}%`
 	})
 }
 
-function weeklyMenuLines(menus: WeeklyMenuDay[]): string[] {
+function isHolidayDate(date: Date, calendar: ClassifiedCalendar | null): boolean {
+	if (!calendar) return false
+	const target = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+	return calendar.holidays.some((holiday) => {
+		const parsed = parseDateKey(holiday.dateKey)
+		if (!parsed) return false
+		return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()).getTime() ===
+			target
+	})
+}
+
+function weeklyMenuLines(menus: WeeklyMenuDay[], calendar: ClassifiedCalendar | null): string[] {
 	if (menus.length === 0) return [`${BULLET}_Cardápios ainda não divulgados._`]
 	return menus.map((day) => {
 		const label = formatWeekdayDate(day.date)
 		const meal = day.menu?.lunch ?? day.menu?.dinner
 		if (!day.menu?.hasMenu || !meal?.mainDish) {
+			if (isHolidayDate(day.date, calendar)) {
+				return `${BULLET}${label}: _fechado (feriado)_`
+			}
 			return `${BULLET}${label}: _cardápio não divulgado_`
 		}
 		const option = meal.optionDish ? ` _(Opção: ${meal.optionDish})_` : ''

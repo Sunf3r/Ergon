@@ -32,7 +32,7 @@ export interface ClassifiedCalendar {
 	referenceDate?: Date
 }
 
-const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab']
+const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 
 export function formatWeekdayDate(date: Date): string {
 	const dd = String(date.getDate()).padStart(2, '0')
@@ -391,7 +391,8 @@ export function formatCalendarBlock(
 	const skipActivity = shownFirst ? calendar.upcomingEvents[0].event.atividade : null
 	const upcomingLines = calendar.upcomingEvents
 		.filter((u) =>
-			skipActivity === null || !areDuplicateActivities(u.event.atividade, skipActivity)
+			!isHolidayActivity(u.event.atividade) &&
+			(skipActivity === null || !areDuplicateActivities(u.event.atividade, skipActivity))
 		)
 		.slice(0, 8)
 	if (upcomingLines.length > 0) {

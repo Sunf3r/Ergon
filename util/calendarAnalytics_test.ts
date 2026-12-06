@@ -277,3 +277,20 @@ Deno.test('single-day holiday only holiday line', () => {
 	strictEqual(lines.some((l) => l.includes('*Novo hoje:* Feriado Hoje')), false)
 	strictEqual(lines.some((l) => l.includes('*Termina hoje:* Feriado Hoje')), false)
 })
+
+Deno.test('formatCalendarBlock holiday appears once (not in upcoming)', () => {
+	const now = new Date(2026, 11, 7)
+	const events: Record<string, CalendarEvent[]> = {
+		'07/12/2026': [ev({ atividade: 'Feriado Hoje' })],
+		'08/12/2026': [ev({ atividade: 'Recesso Amanha' })],
+	}
+	events['07/12/2026'][0].atividade = 'Feriado Hoje'
+	events['08/12/2026'][0].atividade = 'Recesso Amanha'
+	// make them holidays via regex names
+	events['07/12/2026'][0].atividade = 'Feriado Hoje'
+	events['08/12/2026'][0].atividade = 'Recesso Amanha'
+	const c = analyzeCalendarEvents(events, now, 7)
+	const lines = formatCalendarBlock(c)
+	const holidayCount = lines.filter((l) => l.includes('Recesso Amanha')).length
+	strictEqual(holidayCount, 1)
+})
