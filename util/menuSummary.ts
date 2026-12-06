@@ -34,7 +34,10 @@ export function formatMenuBlock(
 ): string[] {
 	if (!menu || !menu.hasMenu) {
 		const dateSuffix = opts?.dateLabel ? ` (${opts.dateLabel})` : ''
-		return [`🍽️ *RU*${dateSuffix}`, MISSING_MENU_LINE]
+		const lines: string[] = [`🍽️ *RU*${dateSuffix}`, MISSING_MENU_LINE]
+		const tomorrowLine = formatTomorrowLine(opts?.tomorrow ?? null, opts?.tomorrowLabel ?? '')
+		if (tomorrowLine) lines.push(tomorrowLine)
+		return lines
 	}
 
 	const dateSuffix = opts?.dateLabel ? ` (${opts.dateLabel})` : ''
