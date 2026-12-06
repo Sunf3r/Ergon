@@ -25,10 +25,10 @@ export function scheduleURMenuMsg() {
 	Deno.cron('Send UR Menu', '0 9 * * *', () => sendURMenu())
 
 	// schedule checking for updates (7 AM - 7 PM UTC-3 = 10 AM - 10 PM UTC)
-	Deno.cron('Check for Menu Updates', '*/15 10-22 * * 1-5', checkForUpdates)
+	Deno.cron('Check for Menu Updates', '*/15 10-22 * * MON-FRI', checkForUpdates)
 
 	// schedule calendar update every Sunday at 3 AM UTC-3 (6 AM UTC)
-	Deno.cron('Update Calendar Cache', '0 6 * * 7', async () => {
+	Deno.cron('Update Calendar Cache', '0 6 * * SUN', async () => {
 		try {
 			await updateCalendarCache()
 			print('MENUSCRAP', 'Calendar cache updated', 'green')
@@ -38,7 +38,7 @@ export function scheduleURMenuMsg() {
 	})
 
 	// weekly digest every Sunday 21:00 UTC (18:00 America/Sao_Paulo)
-	Deno.cron('Send Weekly Digest', '0 21 * * 7', async () => {
+	Deno.cron('Send Weekly Digest', '0 21 * * SUN', async () => {
 		try {
 			const { sendWeeklyDigest } = await import('@plugin/weeklyDigest.ts')
 			await sendWeeklyDigest()
@@ -46,6 +46,8 @@ export function scheduleURMenuMsg() {
 			print('MENUSCRAP', 'Failed to send weekly digest', e, 'red')
 		}
 	})
+
+	if (typeof print === 'function') print('MENUSCRAP', 'Cron schedules registered', 'green')
 
 	// run once on startup
 	updateCalendarCache().catch(() => null)

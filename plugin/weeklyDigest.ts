@@ -24,6 +24,7 @@ function pad2(n: number): string {
 }
 
 export async function sendWeeklyDigest(deps: WeeklyDigestDeps = {}): Promise<void> {
+	if (typeof print === 'function') print('MENUSCRAP', 'Weekly digest start', 'blue')
 	await randomDelay()
 
 	const now = deps.now ?? new Date()
@@ -96,4 +97,5 @@ export async function sendWeeklyDigest(deps: WeeklyDigestDeps = {}): Promise<voi
 		}
 		await randomDelay()
 	}
+	if (typeof print === 'function') print('MENUSCRAP', 'Weekly digest sent', 'green')
 }
