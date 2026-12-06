@@ -211,3 +211,13 @@ already in place; the scheduler still used the legacy single-year cache, raw tex
 `dateStr`-only summary. Consequences: whitespace-only menu changes no longer announce an update,
 empty diffs send no changes block, calendar staleness is surfaced, and all pacing/pin behavior is
 preserved; `util/dailySummary.ts` keeps its legacy `dateStr` shim as a documented follow-up.
+
+## D25 - Remove the legacy dailySummary `dateStr` overload (2026-12-06)
+
+Supersedes D24's follow-up note that `util/dailySummary.ts` keeps the legacy `dateStr` shim.
+Decision: `generateDailySummary` now accepts a single `DailySummaryInput` requiring `date: Date`;
+`LegacyDailySummaryInput`, the overload, its `dateStr` parsing and the legacy-input test are gone.
+Reason: the v2 scheduler always passes a real `Date`, so the shim was dead code that allowed a
+second, ambiguous input shape. Consequences: callers must pass `date`, which the menu-scraping path
+already does; bulletin formatting and content are unchanged; D24's follow-up sentence no longer
+applies.
