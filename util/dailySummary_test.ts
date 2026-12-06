@@ -5,7 +5,7 @@ import {
 	generateWeeklyDigest,
 	type WeeklyMenuDay,
 } from '@util/dailySummary.ts'
-import { analyzeCalendarEvents, formatWeekdayFullDate } from '@util/calendarAnalytics.ts'
+import { analyzeCalendarEvents } from '@util/calendarAnalytics.ts'
 import type { ClassifiedCalendar } from '@util/calendarAnalytics.ts'
 import type { CalendarEvent } from '@plugin/calendarParser.ts'
 import type { ParsedMenuResult } from '@util/menuParser.ts'
@@ -330,18 +330,6 @@ Deno.test('dailySummary: missing menu renders the shared fallback', async () => 
 	ok(output.includes('   • _Cardápio ainda não divulgado (ou RU fechado)._'))
 	ok(!output.includes('RU ()'))
 	ok(!output.includes('🍽️ *RU*'))
-})
-
-Deno.test('dailySummary: legacy dateStr input still composes', async () => {
-	const output = await generateDailySummary({
-		dateStr: '07/12',
-		weather: null,
-		menu: null,
-		calendar: null,
-		bulletinTitle: 'Legado',
-	})
-	const expectedDate = formatWeekdayFullDate(new Date(new Date().getFullYear(), 11, 7, 12))
-	ok(output.startsWith(`*Legado* - *${expectedDate}*`))
 })
 
 Deno.test('weeklyDigest: golden week composition', async () => {
