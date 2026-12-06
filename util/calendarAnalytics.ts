@@ -379,16 +379,18 @@ export function formatCalendarBlock(
 
 	const todayHolidayCount = calendar.holidays.filter((h) => h.daysUntil === 0).length
 	const todayItems = newToday.length + endingToday.length + ongoing.length + todayHolidayCount
-	if (todayItems === 0 && calendar.upcomingEvents.length > 0) {
-		const first = calendar.upcomingEvents[0]
-		const rel = formatRelativeDays(first.daysUntil)
-		lines.push(`   ⏭️ *Próximo prazo:* ${first.event.atividade} (${first.dateLabel}, ${rel})`)
+	const firstUpcoming = calendar.upcomingEvents.find((u) => !isHolidayActivity(u.event.atividade))
+	if (todayItems === 0 && firstUpcoming) {
+		const rel = formatRelativeDays(firstUpcoming.daysUntil)
+		lines.push(
+			`   ⏭️ *Próximo prazo:* ${firstUpcoming.event.atividade} (${firstUpcoming.dateLabel}, ${rel})`,
+		)
 		hasGroup = true
 	}
 
 	// Próximos 7 dias
-	const shownFirst = todayItems === 0 && calendar.upcomingEvents.length > 0
-	const skipActivity = shownFirst ? calendar.upcomingEvents[0].event.atividade : null
+	const shownFirst = todayItems === 0 && firstUpcoming !== undefined
+	const skipActivity = shownFirst && firstUpcoming ? firstUpcoming.event.atividade : null
 	const upcomingLines = calendar.upcomingEvents
 		.filter((u) =>
 			!isHolidayActivity(u.event.atividade) &&

@@ -294,3 +294,28 @@ Deno.test('formatCalendarBlock holiday appears once (not in upcoming)', () => {
 	const holidayCount = lines.filter((l) => l.includes('Recesso Amanha')).length
 	strictEqual(holidayCount, 1)
 })
+
+Deno.test('formatCalendarBlock: tomorrow-only holiday appears once', () => {
+	const now = new Date(2026, 11, 7)
+	const events: Record<string, CalendarEvent[]> = {
+		'08/12/2026': [ev({ atividade: 'Recesso Amanha' })],
+	}
+	const c = analyzeCalendarEvents(events, now, 7)
+	const lines = formatCalendarBlock(c)
+	const count = lines.filter((l) => l.includes('Recesso Amanha')).length
+	strictEqual(count, 1)
+	strictEqual(lines.some((l) => l.includes('*Próximo prazo:*')), false)
+})
+
+Deno.test('formatCalendarBlock: holiday plus later deadline picks real deadline', () => {
+	const now = new Date(2026, 11, 7)
+	const events: Record<string, CalendarEvent[]> = {
+		'08/12/2026': [ev({ atividade: 'Recesso Amanha' })],
+		'10/12/2026': [ev({ atividade: 'Prazo Real', responsavel: 'professor' })],
+	}
+	const c = analyzeCalendarEvents(events, now, 7)
+	const lines = formatCalendarBlock(c)
+	strictEqual(lines.some((l) => l.includes('*Próximo prazo:* Prazo Real')), true)
+	const holidayCount = lines.filter((l) => l.includes('Recesso Amanha')).length
+	strictEqual(holidayCount, 1)
+})

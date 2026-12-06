@@ -87,7 +87,7 @@ export async function generateWeeklyDigest(input: WeeklyDigestInput): Promise<st
 		[
 			'⚡ *Resumo*',
 			...collectBullets([
-				weeklyWeatherResumo(input.weather),
+				weeklyWeatherResumo(input.weather, input.weekStart),
 				weeklyMenuResumo(input.menus),
 				calendarResumo(input.calendar),
 			]),
@@ -183,14 +183,15 @@ function calendarResumo(calendar: ClassifiedCalendar | null): string | null {
 	return null
 }
 
-function weeklyWeatherResumo(weather: WeatherReport | null): string | null {
-	if (!weather || weather.days.length === 0) return null
-	const stormDay = weather.days.find((day) => day.storm)
+function weeklyWeatherResumo(weather: WeatherReport | null, weekStart: Date): string | null {
+	const days = weeklyWeatherDays(weather, weekStart)
+	if (days.length === 0) return null
+	const stormDay = days.find((day) => day.storm)
 	if (stormDay) {
 		const date = parseIsoDay(stormDay.date)
 		return `${BULLET}⛈️ Tempestade${date ? ` na ${formatWeekdayDate(date)}` : ''}`
 	}
-	const wettest = weather.days.reduce((a, b) => (b.rainProb > a.rainProb ? b : a))
+	const wettest = days.reduce((a, b) => (b.rainProb > a.rainProb ? b : a))
 	const date = parseIsoDay(wettest.date)
 	const when = date ? ` na ${formatWeekdayDate(date)}` : ''
 	if (wettest.rainProb >= 20) return `${BULLET}🌧️ Chuva${when}: ${wettest.rainProb}%`
