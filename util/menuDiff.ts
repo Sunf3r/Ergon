@@ -18,6 +18,9 @@ const COMPARED_FIELDS = [
 ] as const
 type ComparedField = (typeof COMPARED_FIELDS)[number]
 
+const BREAKFAST_FIELDS = ['bread', 'milk', 'coffee', 'fruit', 'juice'] as const
+type BreakfastField = (typeof BREAKFAST_FIELDS)[number]
+
 function normalize(value: string | undefined): string {
 	return (value ?? '').trim().toLowerCase()
 }
@@ -27,7 +30,7 @@ function normalizeItems(items: string[] | undefined): string[] {
 }
 
 function sortedItems(items: string[]): string[] {
-	return [...items].sort()
+	return [...items].sort((a, b) => normalize(a).localeCompare(normalize(b)))
 }
 
 function sameItems(a: string[], b: string[]): boolean {
@@ -68,27 +71,33 @@ export function diffMenus(
 ): MenuChange[] {
 	const changes: MenuChange[] = []
 
-	const prevItems = normalizeItems(prev?.breakfast?.items)
-	const nextItems = normalizeItems(next?.breakfast?.items)
-	if (!sameItems(prevItems, nextItems)) {
-		const sortedPrev = sortedItems(prevItems)
-		const sortedNext = sortedItems(nextItems)
+	const prevBreakfast = prev?.breakfast
+	const nextBreakfast = next?.breakfast
+	const prevItems = prevBreakfast?.items
+	const nextItems = nextBreakfast?.items
+	if (!sameItems(normalizeItems(prevItems), normalizeItems(nextItems))) {
 		changes.push({
 			meal: 'breakfast',
 			field: 'items',
-			from: sortedPrev.join(' | '),
-			to: sortedNext.join(' | '),
+			from: sortedItems(prevItems ?? []).join(' | '),
+			to: sortedItems(nextItems ?? []).join(' | '),
 		})
+	}
+	for (const field of BREAKFAST_FIELDS) {
+		const from = prevBreakfast?.[field]
+		const to = nextBreakfast?.[field]
+		if (normalize(from) === normalize(to)) continue
+		changes.push({ meal: 'breakfast', field, from: from ?? '', to: to ?? '' })
 	}
 
 	for (const key of ['lunch', 'dinner'] as const) {
 		const prevMeal = prev?.[key]
 		const nextMeal = next?.[key]
 		for (const field of COMPARED_FIELDS) {
-			const from = normalize(mealField(prevMeal, field))
-			const to = normalize(mealField(nextMeal, field))
-			if (from === to) continue
-			changes.push({ meal: key, field, from, to })
+			const from = mealField(prevMeal, field)
+			const to = mealField(nextMeal, field)
+			if (normalize(from) === normalize(to)) continue
+			changes.push({ meal: key, field, from: from ?? '', to: to ?? '' })
 		}
 	}
 

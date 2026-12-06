@@ -52,6 +52,12 @@ Deno.test('menuSummary: empty breakfast renders an empty line', () => {
 	)
 })
 
+Deno.test('menuSummary: exposes the canonical meal hours', () => {
+	strictEqual(MEAL_HOURS.breakfast, '7h-8h')
+	strictEqual(MEAL_HOURS.lunch, '11h-13h30')
+	strictEqual(MEAL_HOURS.dinner, '17h-19h')
+})
+
 Deno.test('menuSummary: formats the menu block with hours, tomorrow line and no source url', () => {
 	const tomorrow: ParsedMenuResult = {
 		hasMenu: true,
@@ -119,6 +125,17 @@ Deno.test('menuSummary: omits the tomorrow line when there is no tomorrow menu',
 	ok(lines.length === 2)
 	strictEqual(lines[0], '🍽️ *RU* (seg, 07/12)')
 	strictEqual(lines[1], '   🍛 *Almoço* 11h-13h30: feijoada')
+})
+
+Deno.test('menuSummary: omits the RU date parentheses when no dateLabel is set', () => {
+	const lines = formatMenuBlock({
+		hasMenu: true,
+		lunch: { mainDish: 'feijoada', rawBlock: '' },
+		rawFullText: '',
+	})
+
+	strictEqual(lines[0], '🍽️ *RU*')
+	strictEqual(lines[1], `   🍛 *Almoço* ${MEAL_HOURS.lunch}: feijoada`)
 })
 
 Deno.test('menuSummary: formats the tomorrow line from the next day menu', () => {
