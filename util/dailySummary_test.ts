@@ -326,9 +326,9 @@ Deno.test('dailySummary: missing menu renders the shared fallback', async () => 
 		calendar: null,
 		bulletinTitle: TITLE,
 	})
+	ok(output.includes('🍽️ *RU* (seg, 07/12)'))
 	ok(output.includes('   • _Cardápio ainda não divulgado (ou RU fechado)._'))
 	ok(!output.includes('RU ()'))
-	ok(!output.includes('🍽️ *RU*'))
 })
 
 Deno.test('weeklyDigest: golden week composition', async () => {
@@ -401,4 +401,45 @@ Deno.test('weeklyDigest: weather window starts at weekStart', async () => {
 	})
 	ok(output.includes('• seg, 07/12:'))
 	ok(!output.includes('• dom, 06/12:'))
+})
+
+Deno.test('weeklyDigest: breakfast-only menu renders with coffee prefix', async () => {
+	const breakfastMenu: ParsedMenuResult = {
+		hasMenu: true,
+		breakfast: {
+			bread: 'pão de milho',
+			milk: '',
+			coffee: '',
+			fruit: '',
+			juice: '',
+			items: [],
+			rawBlock: '',
+		},
+		rawFullText: '',
+	}
+	const output = await generateWeeklyDigest({
+		weekStart: DATE,
+		menus: [{ date: new Date(2026, 11, 7, 12), menu: breakfastMenu }],
+		weather: null,
+		calendar: null,
+	})
+	ok(output.includes('• seg, 07/12: ☕ 🍞 pão de milho'))
+})
+
+Deno.test('weeklyDigest: deadline outside digest week is omitted', async () => {
+	const cal = analyzeCalendarEvents(
+		{
+			'14/12/2026': [event({ atividade: 'Prazo Longe', responsavel: 'estudante' })],
+		},
+		DATE,
+		14,
+	)
+	const output = await generateWeeklyDigest({
+		weekStart: DATE,
+		menus: [],
+		weather: null,
+		calendar: cal,
+	})
+	ok(!output.includes('Prazo Longe'))
+	ok(output.includes('_Sem prazos nesta semana._'))
 })

@@ -10,7 +10,7 @@ import {
 	formatWeekdayFullDate,
 	parseDateKey,
 } from '@util/calendarAnalytics.ts'
-import { formatMenuBlock } from '@util/menuSummary.ts'
+import { formatBreakfastLine, formatMenuBlock } from '@util/menuSummary.ts'
 import { formatMenuChanges, type MenuChange } from '@util/menuDiff.ts'
 import { getNextBulletinTitle } from '@util/bulletinTitles.ts'
 import { formatWeatherBlock, type WeatherDay, type WeatherReport } from '@util/weather.ts'
@@ -83,19 +83,38 @@ export async function generateDailySummary(input: DailySummaryInput): Promise<st
 export async function generateWeeklyDigest(input: WeeklyDigestInput): Promise<string> {
 	const blocks: string[] = [`🗓️ *SEMANA CEUNES* - ${weekRangeLabel(input.weekStart)}`]
 
+	const weekCalendar = input.calendar
+		? {
+			...input.calendar,
+			upcomingEvents: input.calendar.upcomingEvents.filter((item) => {
+				const parsed = parseDateKey(item.dateKey)
+				if (!parsed) return false
+				const d = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate())
+				const start = new Date(
+					input.weekStart.getFullYear(),
+					input.weekStart.getMonth(),
+					input.weekStart.getDate(),
+				)
+				const end = new Date(start)
+				end.setDate(end.getDate() + 6)
+				return d >= start && d <= end
+			}),
+		}
+		: null
+
 	blocks.push(
 		[
 			'⚡ *Resumo*',
 			...collectBullets([
 				weeklyWeatherResumo(input.weather, input.weekStart),
 				weeklyMenuResumo(input.menus),
-				calendarResumo(input.calendar),
+				calendarResumo(weekCalendar),
 			]),
 		].join('\n'),
 	)
 	blocks.push(['☀️ *Clima*', ...weeklyWeatherLines(input.weather, input.weekStart)].join('\n'))
 	blocks.push(['🍽️ *RU da semana*', ...weeklyMenuLines(input.menus, input.calendar)].join('\n'))
-	blocks.push(['🎓 *Prazos*', ...weeklyDeadlineLines(input.calendar)].join('\n'))
+	blocks.push(['🎓 *Prazos*', ...weeklyDeadlineLines(weekCalendar, input.weekStart)].join('\n'))
 	blocks.push(
 		[
 			'🛑 *Feriados*',
@@ -240,25 +259,45 @@ function weeklyMenuLines(menus: WeeklyMenuDay[], calendar: ClassifiedCalendar | 
 	if (menus.length === 0) return [`${BULLET}_Cardápios ainda não divulgados._`]
 	return menus.map((day) => {
 		const label = formatWeekdayDate(day.date)
-		const meal = day.menu?.lunch ?? day.menu?.dinner
-		if (!day.menu?.hasMenu || !meal?.mainDish) {
-			if (isHolidayDate(day.date, calendar)) {
-				return `${BULLET}${label}: _fechado (feriado)_`
+		if (day.menu?.hasMenu) {
+			const meal = day.menu.lunch ?? day.menu.dinner
+			if (meal?.mainDish) {
+				const option = meal.optionDish ? ` _(Opção: ${meal.optionDish})_` : ''
+				return `${BULLET}${label}: ${meal.mainDish}${option}`
 			}
-			return `${BULLET}${label}: _cardápio não divulgado_`
+			if (day.menu.breakfast) {
+				const breakfastLine = formatBreakfastLine(day.menu.breakfast)
+				if (breakfastLine) {
+					return `${BULLET}${label}: ☕ ${breakfastLine}`
+				}
+			}
 		}
-		const option = meal.optionDish ? ` _(Opção: ${meal.optionDish})_` : ''
-		return `${BULLET}${label}: ${meal.mainDish}${option}`
+		if (isHolidayDate(day.date, calendar)) {
+			return `${BULLET}${label}: _fechado (feriado)_`
+		}
+		return `${BULLET}${label}: _cardápio não divulgado_`
 	})
 }
 
-function weeklyDeadlineLines(calendar: ClassifiedCalendar | null): string[] {
+function weeklyDeadlineLines(calendar: ClassifiedCalendar | null, weekStart?: Date): string[] {
 	if (!calendar) return [`${BULLET}_Calendário indisponível._`]
 	const holidayActivities = calendar.holidays.map((holiday) => holiday.event.atividade)
 	const isHoliday = (atividade: string): boolean =>
 		holidayActivities.some((holiday) => areDuplicateActivities(holiday, atividade))
-	const items = calendar.upcomingEvents.filter((item) => !isHoliday(item.event.atividade))
-		.slice(0, 8)
+	const start = weekStart
+		? new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate())
+		: null
+	const end = start ? new Date(start) : null
+	if (end) end.setDate(end.getDate() + 6)
+	const items = calendar.upcomingEvents.filter((item) => {
+		if (start && end) {
+			const parsed = parseDateKey(item.dateKey)
+			if (!parsed) return false
+			const d = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate())
+			if (d < start || d > end) return false
+		}
+		return !isHoliday(item.event.atividade)
+	}).slice(0, 8)
 	if (items.length === 0) return [`${BULLET}_Sem prazos nesta semana._`]
 	return items.map((item) => `${BULLET}${item.dateLabel} - ${item.event.atividade}`)
 }
