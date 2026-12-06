@@ -217,7 +217,7 @@ export async function fetchWeatherForecast(
 		const url =
 			`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,uv_index_max&hourly=precipitation_probability,precipitation&timezone=${
 				encodeURIComponent(timezone)
-			}&forecast_days=7`
+			}&forecast_days=8`
 
 		const res = await fetch(url, { signal: AbortSignal.timeout(5_000) })
 		if (!res.ok) {
