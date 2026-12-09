@@ -174,14 +174,46 @@ Deno.test('menuDiff: formats changes with plus and minus markers', () => {
 	strictEqual(formatMenuChanges([]), '')
 	strictEqual(
 		formatMenuChanges([{ meal: 'lunch', field: 'mainDish', from: '', to: 'frango' }]),
-		'• lunch - mainDish: + frango',
+		'• Almoço - prato principal: + frango',
 	)
 	strictEqual(
 		formatMenuChanges([{ meal: 'lunch', field: 'dessert', from: 'melancia', to: '' }]),
-		'• lunch - dessert: - melancia',
+		'• Almoço - sobremesa: - melancia',
 	)
 	strictEqual(
 		formatMenuChanges([{ meal: 'lunch', field: 'mainDish', from: 'feijoada', to: 'frango' }]),
-		'• lunch - mainDish: - feijoada -> + frango',
+		'• Almoço - prato principal: de feijoada para frango',
 	)
+})
+
+Deno.test('menuDiff: suppresses breakfast items line when a breakfast field changes', () => {
+	const prev = {
+		hasMenu: true,
+		breakfast: {
+			items: ['Banana'],
+			bread: 'Pão',
+			milk: '',
+			coffee: '',
+			fruit: '',
+			juice: '',
+			rawBlock: '',
+		},
+		rawFullText: '',
+	}
+	const next = {
+		hasMenu: true,
+		breakfast: {
+			items: ['Maçã'],
+			bread: 'Pão integral',
+			milk: '',
+			coffee: '',
+			fruit: '',
+			juice: '',
+			rawBlock: '',
+		},
+		rawFullText: '',
+	}
+	deepEqual(diffMenus(prev as any, next as any), [
+		{ meal: 'breakfast', field: 'bread', from: 'Pão', to: 'Pão integral' },
+	])
 })

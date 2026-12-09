@@ -62,7 +62,7 @@ export async function generateDailySummary(input: DailySummaryInput): Promise<st
 	if (input.menuChanges && input.menuChanges.length > 0) {
 		const changes = formatMenuChanges(input.menuChanges).split('\n')
 		blocks.push(
-			['🔄 *Cardápio atualizado*', ...changes.map((line) => `   ${line}`)].join('\n'),
+			['🔄 *O que mudou*', ...changes.map((line) => `   ${line}`)].join('\n'),
 		)
 	}
 
