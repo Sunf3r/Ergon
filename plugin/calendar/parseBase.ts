@@ -88,6 +88,7 @@ export function parseBaseCalendarText(
 			let rPart = lineClean.substring(rSplit, dSplit).trim()
 			let dPart = normalizeDatePart(lineClean.substring(dSplit, aSplit).trim())
 			let aPart = lineClean.substring(aSplit).trim()
+			aPart = aPart.replace(/\s*\.\*+\s*$/, '').replace(/\s*\*+\s*$/, '').trim()
 			if (!dPart && rPart.match(/^\d{1,2}(?:\/\d{1,2})?\s*[ae]$/)) {
 				dPart = rPart
 				rPart = ''
