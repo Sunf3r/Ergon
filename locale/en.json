@@ -91,7 +91,8 @@
 			"(sticker)"
 		],
 		"nobuffer": "[⚠️] - Media incompatible or not found",
-		"viewOnceUnavailable": "[⚠️] - This view-once media is no longer delivered to linked devices. Open it on the paired phone, or re-pair as an Android companion."
+		"viewOnceUnavailable": "[⚠️] - This view-once media is no longer delivered to linked devices. Open it on the paired phone, or re-pair as an Android companion.",
+		"failed": "[⚠️] - Could not create the sticker. Try again with another photo or video"
 	},
 	"clean": {
 		"usage": "<Number of messages (max 200)>",

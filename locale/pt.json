@@ -93,7 +93,8 @@
 			"respondendo figurinha: (sem texto para virar foto)"
 		],
 		"nobuffer": "[⚠️] - Não encontrei foto, vídeo ou figurinha. Envie junto ou responda a mensagem com o comando",
-		"viewOnceUnavailable": "[⚠️] - Essa mídia de visualização única não é mais entregue aos dispositivos conectados. Abra no celular pareado ou reconecte como companion Android."
+		"viewOnceUnavailable": "[⚠️] - Essa mídia de visualização única não é mais entregue aos dispositivos conectados. Abra no celular pareado ou reconecte como companion Android.",
+		"failed": "[⚠️] - Não consegui criar a figurinha. Tente de novo com outra foto ou vídeo"
 	},
 	"clean": {
 		"usage": "<quantidade> [reverse]",
