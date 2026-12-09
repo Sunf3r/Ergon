@@ -61,10 +61,10 @@ plugin/                  # services: bot, authState, db, cache, deletedStore,
                          # bridge.ts (bridge plugin facade) + bridge/ (WA<->TG
                          # relay: own deno.jsonc, mod/db/format/rate-limiter
                          # facades, wa-to-tg/ (36 modules), tg-to-wa/ (11 modules))
-util/ (16 files)         # handler, proto, locale, msgTools, msgAbstractions,
+util/ (21 files)         # handler, proto, locale, msgTools, msgAbstractions,
                          # ephemeral, stt, chunk, menuSelection, functions, emojis,
-                         # weather, menuParser, calendarAnalytics, bulletinTitles,
-                         # dailySummary
+                         # weather, menuParser, menuPublish, calendarAnalytics,
+                         # bulletinTitles, dailySummary
 locale/                  # pt,en,es,fr,de JSON (pt is canonical)
 scripts/                 # agent scratch + dev diagnostics (dump_calendar.ts)
 ```
@@ -229,7 +229,12 @@ deaf-session watchdog) -> dynamic `import('@plugin/bridge.ts'):startBridge()` ->
   detection shared with the calendar parser.
 - `menuDates.ts`: date helpers for RU menu URLs/RSS, next weekdays and week range labels.
 - `menuSummary.ts`: shared RU menu block/breakfast/tomorrow formatting.
-- `menuDiff.ts`: structured menu change detection and stable signature.
+- `menuDiff.ts`: structured menu change detection and stable signature; `formatMenuChanges` emits
+  pt-BR labels (`Almoço`, `prato principal`, `guarnição`, ...) with `de X para Y` / `+ X` / `- X`
+  and suppresses the duplicate breakfast `items` line when individual breakfast fields changed.
+- `menuPublish.ts`: pure same-day publication decision for the update check; persists an empty
+  same-day baseline, sends the first real menu once even when the 06:00 scrape had none, and never
+  resends an identical signature.
 - `calendarCache.ts`: multi-year calendar cache loader with freshness.
 - `bulletinTitles.ts`: non-repeating shuffled title picker persisted in
   `conf/gen/cache/bulletin_title_state.json`.
@@ -346,11 +351,14 @@ when under 10s, then `delay(timeout)` before `run`.
   (DB write-through), strips placeholders from reply text.
 - `plugin/menuScraping.ts`: RU bulletin scheduler (Deno.cron: 09:00 UTC daily bulletin, 15-min
   weekday change checks, 06:00 UTC Sunday calendar refresh, 21:00 UTC Sunday weekly digest). Scrapes
-  `restaurante.saomateus.ufes.br/cardapio/YYYY-MM-DD` and its RSS feed in parallel, keeps the more
-  complete parse from `util/menuParser.ts`, loads the multi-year calendar cache, fetches tomorrow's
-  menu, diffs against `conf/gen/cache/menu_parsed.json` via `util/menuDiff.ts`, composes via
-  `util/dailySummary.ts` (weather + calendar inputs), sends to `GROUPS0` in DEV else `GROUPSMENU`,
-  pins for 24h.
+  `restaurante.saomateus.ufes.br/cardapio/YYYY-MM-DD` and its RSS feed in parallel with browser-like
+  headers and a 25s timeout before the 5x retry loop, keeps the more complete parse from
+  `util/menuParser.ts`, loads the multi-year calendar cache, fetches tomorrow's menu, diffs against
+  `conf/gen/cache/menu_parsed.json` via `util/menuDiff.ts`, composes via `util/dailySummary.ts`
+  (weather + calendar inputs), sends to `GROUPS0` in DEV else `GROUPSMENU`, pins for 24h. An empty
+  same-day scrape is persisted as a baseline, so the first published menu is announced; update
+  messages use the fixed `🍽️ *Cardápio atualizado*` header without consuming a rotating title, while
+  the 06:00 daily keeps the rotating title.
 - `plugin/weeklyDigest.ts`: Sunday weekly digest sender; fetches next Mon-Fri menus sequentially,
   one weather call, one calendar load, composes via `util/dailySummary.ts`, one message per group,
   pins for 24h.
@@ -366,14 +374,18 @@ when under 10s, then `delay(timeout)` before `run`.
   `DD/MM/YYYY` keys with dup detection; `cache.ts:updateCalendarCache(year?)` writes
   `conf/gen/cache/calendar_<year>.json` and refreshes the next year in December when the 7-day
   window crosses 31/12. Debug via `scripts/dump_calendar.ts`.
-- `plugin/sticker/`: custom engine. `index.ts:createStickers` (pool size 2, quality 80, 1MB cap);
-  `limits.ts` holds the shared 10s animated-sticker cap; `image.ts` sharp resize + SVG
-  circle/rounded masks; `pool.ts`/`worker.ts` Deno worker queue (max 8) for ffmpeg jobs; `ffmpeg.ts`
-  single-pass multi-format libwebp encodes with adaptive quality levels (60/15fps down to 15/8fps),
-  10s video cap, 60s timeout; `audio.ts` extracts up to 10s into OGG/Opus and pads short tracks to
-  the requested target duration for sound stickers; `audioSticker.ts` patches WAProto at runtime for
-  Message field 134 and StickerMessage field 26 and builds/relays sound stickers; `exif.ts` EXIF via
-  node-webpmux. `Buffer` (not `Uint8Array`) is required at the sharp/webpmux/Baileys boundary only.
+- `plugin/sticker/`: custom engine. `index.ts:createStickers` (pool size 2, quality 80, 1MB cap)
+  reserves EXIF headroom, enforces the cap after EXIF injection, and falls back to a static sharp
+  sticker when ffmpeg cannot decode a payload typed as video; `limits.ts` holds the shared 10s
+  animated-sticker cap; `image.ts` sharp resize + SVG circle/rounded masks plus a descending quality
+  ladder to a byte budget; `pool.ts`/`worker.ts` Deno worker queue (max 8) for ffmpeg jobs;
+  `ffmpeg.ts` single-pass multi-format libwebp encodes with six adaptive levels (60/15fps down to
+  8/4fps, 10s down to 4s), rejects empty outputs, 60s timeout; `audio.ts` extracts up to 10s into
+  OGG/Opus and pads short tracks to the requested target duration for sound stickers;
+  `audioSticker.ts` patches WAProto at runtime for Message field 134 and StickerMessage field 26 and
+  builds/relays sound stickers; `exif.ts` EXIF via node-webpmux. `cmd/fun/sticker.ts` reports
+  failures with the localized `sticker.failed` message. `Buffer` (not `Uint8Array`) is required at
+  the sharp/webpmux/Baileys boundary only.
 - `plugin/removeBg.py`: rembg entry used by `sticker rmbg` and `remove`.
 
 ## 13. Telegram bridge (`plugin/bridge/`)
@@ -549,11 +561,12 @@ manual `.env` parser.
 - DB/cache: `conf/schema.ts` + `plugin/db.ts` + `plugin/cache.ts` + `class/user.ts` /
   `class/group.ts`.
 - Stickers: `cmd/fun/sticker.ts` -> `plugin/sticker/index.ts` ->
-  `image.ts`/`ffmpeg.ts`/`audio.ts`/`audioSticker.ts`/`pool.ts`/`exif.ts`.
+  `image.ts`/`ffmpeg.ts`/`audio.ts`/`audioSticker.ts`/`pool.ts`/`exif.ts`; ffmpeg decode failures
+  fall back to a static sharp sticker.
 - Bulletin wrong: `plugin/menuScraping.ts` -> `util/menuParser.ts`, `util/weather.ts`,
-  `util/menuDates.ts`, `util/menuSummary.ts`, `util/menuDiff.ts`, `plugin/calendar/cache.ts`,
-  `util/calendarCache.ts`, `util/calendarAnalytics.ts`, `util/dailySummary.ts`,
-  `plugin/weeklyDigest.ts`.
+  `util/menuDates.ts`, `util/menuSummary.ts`, `util/menuDiff.ts`, `util/menuPublish.ts`,
+  `plugin/calendar/cache.ts`, `util/calendarCache.ts`, `util/calendarAnalytics.ts`,
+  `util/dailySummary.ts`, `plugin/weeklyDigest.ts`.
 - Bridge WA->TG: `plugin/bridge/wa-to-tg/relay.ts` -> `incoming.ts` -> `send.ts`; TG->WA:
   `plugin/bridge/tg-to-wa/handlers.ts` -> `content.ts`; pairing: `plugin/bridge/db.ts`.
 - Deleted recovery: `plugin/deletedStore.ts` + `cmd/util/gotcha.ts` + `event/messages/update.ts`.

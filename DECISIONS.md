@@ -221,3 +221,24 @@ Reason: the v2 scheduler always passes a real `Date`, so the shim was dead code 
 second, ambiguous input shape. Consequences: callers must pass `date`, which the menu-scraping path
 already does; bulletin formatting and content are unchanged; D24's follow-up sentence no longer
 applies.
+
+## D26 - Menu publication reliability and update copy (2026-12-09)
+
+Decision: persist an empty same-day menu baseline when the 06:00 scrape has no menu, announce the
+first real menu even when there was no same-day baseline, and send browser-like headers with a 25s
+timeout before the existing retry loop. Update messages use the fixed `🍽️ *Cardápio atualizado*`
+header and pt-BR diff labels (`de X para Y`, `+ X`, `- X`), and never consume a rotating bulletin
+title. Reason: production 07-09/12 showed 06:00 scrapes with no menu or timeouts while the site
+published later, and update messages leaked internal field names plus a random joke title.
+Consequences: at most one update send per publish transition, the 06:00 daily keeps the rotating
+title, and cron schedules, pacing, pins and retry guards are unchanged.
+
+## D27 - Sticker size and decode resilience (2026-12-09)
+
+Decision: use six adaptive libwebp levels with per-level duration caps, reserve EXIF headroom,
+enforce the 1MB cap after EXIF injection, and fall back to a static sharp sticker when ffmpeg cannot
+decode a payload typed as video. Sticker command failures now send the localized `sticker.failed`
+message instead of raw ffmpeg stderr. Reason: libwebp exited -22 on animated-WebP-like payloads
+typed as video and some outputs exceeded the WhatsApp 1MB cap. Consequences: the worst case is a
+static sticker instead of a failed command; the 10s animated cap, audio sidecar behavior and the 1MB
+cap are unchanged; no new dependency.
