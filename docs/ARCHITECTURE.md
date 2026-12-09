@@ -368,12 +368,15 @@ when under 10s, then `delay(timeout)` before `run`.
   with REPL scope; file langs go to `conf/gen/temp/exec.{ext}` via `Deno.Command`; `cpp`/`rs`
   compile-then-run; `includes`/`notIncludes` triggers wrap snippets (e.g. missing `main`).
 - `plugin/calendarParser.ts` + `plugin/calendar/`: UFES academic-calendar pipeline. `fetch.ts`
-  scrapes prograd links, `curl` + `pdftotext -layout` converts; `parseBase.ts`/`blocks.ts` parse
-  layout-positioned table lines; `batch.ts` assigns activity blocks to date centers;
-  `parseResolution.ts` applies amendment/exclusion resolutions; `expand.ts` expands day ranges into
-  `DD/MM/YYYY` keys with dup detection; `cache.ts:updateCalendarCache(year?)` writes
-  `conf/gen/cache/calendar_<year>.json` and refreshes the next year in December when the 7-day
-  window crosses 31/12. Debug via `scripts/dump_calendar.ts`.
+  scrapes prograd links (base dash inside or before the anchor, HTML entity decoding), flags revoked
+  links, and converts PDFs with curl (`-f`, 3 retries) + `pdftotext -layout`; `parseBase.ts`/
+  `blocks.ts` parse layout-positioned table lines and strip trailing PDF footnote markers from
+  activities; `batch.ts` assigns activity blocks to date centers; `parseResolution.ts` applies
+  non-revoked amendment/exclusion resolutions; `expand.ts` expands day ranges into `DD/MM/YYYY` keys
+  with dup detection; `cache.ts:updateCalendarCache(year?)` skips revoked bases, backfills a revoked
+  year's tail from the next year's resolution, writes `conf/gen/cache/calendar_<year>.json` without
+  cross-year key overlap, and refreshes the next year throughout December
+  (`calendarYearsForWindow`); debug via `scripts/dump_calendar.ts`.
 - `plugin/sticker/`: custom engine. `index.ts:createStickers` (pool size 2, quality 80, 1MB cap)
   reserves EXIF headroom, enforces the cap after EXIF injection, and falls back to a static sharp
   sticker when ffmpeg cannot decode a payload typed as video; `limits.ts` holds the shared 10s

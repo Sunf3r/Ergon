@@ -242,3 +242,18 @@ message instead of raw ffmpeg stderr. Reason: libwebp exited -22 on animated-Web
 typed as video and some outputs exceeded the WhatsApp 1MB cap. Consequences: the worst case is a
 static sticker instead of a failed command; the 10s animated cap, audio sidecar behavior and the 1MB
 cap are unchanged; no new dependency.
+
+## D28 - Calendar 2027 and revoked-source handling (2026-12-09)
+
+Decision: parse the 2027 resolution (CEPE 173/2026) as the authoritative calendar for December 2026
+and 2027, mark links revoked when the URL or anchor text says so, skip revoked bases and amendments,
+and backfill a revoked year's tail from the next year's resolution. December always includes the
+next calendar year in the update/load window, and parsed activities lose the trailing `.*`/`*` PDF
+footnote marker. Reason: PROGRAD published the 2027 resolution, explicitly revoking the 2026 base
+and its amendments from 01/12/2026; the old scraper could not find the 2027 base because the dash
+sits outside the anchor, applied revoked 2026 sources, and only loaded the next year when the 7-day
+window crossed 31/12. Consequences: the bulletin uses the 2027 resolution for the current 2026/2
+tail and 2027, the 2026 cache is reduced to the valid tail with no cross-year key overlap, PDF
+downloads retry transient DNS failures, and the 06:00 menu/bulletin schedule is unchanged. A single
+explicit `updateCalendarCache(y)` call for a revoked year without `y+1` in the window remains a
+known limitation.
