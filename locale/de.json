@@ -90,7 +90,8 @@
 			"(Video)",
 			"(Aufkleber)"
 		],
-		"nobuffer": "[⚠️] - Medien inkompatibel oder nicht gefunden"
+		"nobuffer": "[⚠️] - Medien inkompatibel oder nicht gefunden",
+		"failed": "[⚠️] - Sticker konnte nicht erstellt werden. Versuche es mit einem anderen Foto oder Video"
 	},
 	"clean": {
 		"usage": "<Anzahl der Nachrichten (max. 200)>",

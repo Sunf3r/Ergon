@@ -115,13 +115,20 @@ export default class extends Cmd {
 		opts: { durationS: number },
 	): Promise<void> {
 		// Sticker engine (sharp/webpmux) requires Node Buffer - narrow here.
-		const stickers = await createStickers({
-			buffer: Buffer.from(buffer),
-			isVideo,
-			formats,
-			metadata,
-			quality,
-		})
+		let stickers
+		try {
+			stickers = await createStickers({
+				buffer: Buffer.from(buffer),
+				isVideo,
+				formats,
+				metadata,
+				quality,
+			})
+		} catch (e) {
+			print('CMD/sticker', e, 'red')
+			await send('sticker.failed')
+			return
+		}
 
 		// Videos with an audio track become sound stickers automatically.
 		let audio: Buffer | null = null

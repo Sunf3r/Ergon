@@ -17,11 +17,38 @@ const SIZE = 512
  * @param buffer   Raw image bytes (JPEG, PNG, WebP, etc.)
  * @param format   Resize/crop strategy
  * @param quality  WebP quality (1-100, default 80)
+ * @param maxSize  Optional byte budget; retries at lower qualities until
+ *                 the output fits, else returns the smallest it produced
  */
-export function processImage(
+export async function processImage(
 	buffer: Buffer,
 	format: StickerFormat,
 	quality = 80,
+	maxSize?: number,
+): Promise<Buffer> {
+	if (maxSize === undefined) return encode(buffer, format, quality)
+
+	// Descending quality ladder starting at the requested quality.
+	// Higher-than-requested steps are skipped so sizes shrink monotonically.
+	const seen = new Set<number>()
+	let smallest: Buffer | null = null
+	let prev = Infinity
+	for (const q of [quality, 70, 55, 40, 30, 20]) {
+		if (seen.has(q) || q > prev) continue
+		seen.add(q)
+		prev = q
+		const out = await encode(buffer, format, q)
+		if (!smallest || out.length < smallest.length) smallest = out
+		if (out.length <= maxSize) return out
+	}
+	return smallest ?? encode(buffer, format, quality)
+}
+
+/** Single sharp pass: resize, mask, and encode as WebP. */
+function encode(
+	buffer: Buffer,
+	format: StickerFormat,
+	quality: number,
 ): Promise<Buffer> {
 	const fit = format === 'full' ? 'contain' : ('cover' as const)
 

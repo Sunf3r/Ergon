@@ -90,7 +90,8 @@
 			"(vidéo)",
 			"(autocollant)"
 		],
-		"nobuffer": "[⚠️] - Media incompatible ou non trouvé"
+		"nobuffer": "[⚠️] - Media incompatible ou non trouvé",
+		"failed": "[⚠️] - Impossible de créer l'autocollant. Réessayez avec une autre photo ou vidéo"
 	},
 	"clean": {
 		"usage": "<Nombre de messages (max 200)>",

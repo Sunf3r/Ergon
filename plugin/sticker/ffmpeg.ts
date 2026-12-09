@@ -46,14 +46,18 @@ const TIMEOUT_MS = 60_000
 
 /**
  * Compression levels tried in order.
- * Each step reduces quality and framerate to shrink the output.
+ * Each step reduces quality, framerate, and duration to shrink the output.
  */
 const LEVELS = [
-	{ quality: 60, fps: 15 },
-	{ quality: 40, fps: 12 },
-	{ quality: 25, fps: 10 },
-	{ quality: 15, fps: 8 },
+	{ quality: 60, fps: 15, durationS: 10 },
+	{ quality: 40, fps: 12, durationS: 10 },
+	{ quality: 25, fps: 10, durationS: 10 },
+	{ quality: 15, fps: 8, durationS: 8 },
+	{ quality: 10, fps: 6, durationS: 6 },
+	{ quality: 8, fps: 4, durationS: 4 },
 ] as const
+
+type Level = { quality: number; fps: number; durationS: number }
 
 export interface FfmpegResult {
 	format: StickerFormat
@@ -111,7 +115,7 @@ async function runFfmpeg(
 	outputDir: string,
 	prefix: string,
 	formats: StickerFormat[],
-	level: { quality: number; fps: number },
+	level: Level,
 ): Promise<FfmpegResult[]> {
 	const { filter, maps } = buildFilterGraph(
 		formats,
@@ -124,7 +128,7 @@ async function runFfmpeg(
 	const args = [
 		'-y', // overwrite
 		'-t',
-		String(STICKER_MAX_DURATION_S), // cap input duration
+		String(Math.min(STICKER_MAX_DURATION_S, level.durationS)), // cap input duration
 		'-i',
 		inputPath,
 		'-filter_complex',
@@ -246,7 +250,16 @@ function readOutputs(
 	formats: StickerFormat[],
 ): FfmpegResult[] {
 	return formats.map((f) => {
-		const buf = Buffer.from(Deno.readFileSync(outPath(dir, prefix, f)))
+		const path = outPath(dir, prefix, f)
+		let buf: Buffer
+		try {
+			buf = Buffer.from(Deno.readFileSync(path))
+		} catch {
+			throw new Error('ffmpeg produced no output for format ' + f)
+		}
+		if (buf.length === 0) {
+			throw new Error('ffmpeg produced an empty output for format ' + f)
+		}
 		return { format: f, buffer: buf, size: buf.length }
 	})
 }

@@ -90,7 +90,8 @@
 			"(video)",
 			"(etiqueta engomada)"
 		],
-		"nobuffer": "[⚠️] - Medios incompatibles o no encontrados"
+		"nobuffer": "[⚠️] - Medios incompatibles o no encontrados",
+		"failed": "[⚠️] - No pude crear la pegatina. Inténtalo de nuevo con otra foto o video"
 	},
 	"clean": {
 		"usage": "<Número de mensajes (Max 200)>",

@@ -14,6 +14,7 @@ import { StickerPool } from '@plugin/sticker/pool.ts'
 import { injectExif } from '@plugin/sticker/exif.ts'
 
 const DEFAULT_MAX_SIZE = 1_000_000 // 1 MB - WhatsApp won't load larger stickers
+const EXIF_HEADROOM = 4096 // bytes reserved for the EXIF pack/author blob
 const POOL_SIZE = 2
 
 const pool = new StickerPool(POOL_SIZE)
@@ -40,6 +41,8 @@ export async function createStickers(opts: StickerOptions): Promise<StickerResul
 		maxSize = DEFAULT_MAX_SIZE,
 	} = opts
 
+	const budget = maxSize - EXIF_HEADROOM
+
 	let results: StickerResult[]
 
 	if (isVideo) {
@@ -51,24 +54,50 @@ export async function createStickers(opts: StickerOptions): Promise<StickerResul
 		// deduplicate (e.g. if user asked for crop + circle → two crops)
 		const unique = [...new Set(videoFormats)]
 
-		results = await pool.process({ buffer, formats: unique, maxSize })
+		try {
+			results = await pool.process({ buffer, formats: unique, maxSize: budget })
+		} catch (err) {
+			// ffmpeg cannot decode some video-typed payloads (animated WebP
+			// and similar sticker-like bytes); sharp often still can.
+			print(
+				'STICKER',
+				'ffmpeg failed, trying static fallback: ' + (err as Error).message,
+				'red',
+			)
+			try {
+				results = await Promise.all(
+					unique.map(async (format) => ({
+						format,
+						buffer: await processImage(buffer, format, quality, budget),
+					})),
+				)
+			} catch {
+				throw err
+			}
+		}
 	} else {
 		// Images: process all formats in parallel on the main thread
 		results = await Promise.all(
 			formats.map(async (format) => ({
 				format,
-				buffer: await processImage(buffer, format, quality),
+				buffer: await processImage(buffer, format, quality, budget),
 			})),
 		)
 	}
 
 	// Inject EXIF metadata (pack name, author) into every sticker
-	return Promise.all(
+	const tagged = await Promise.all(
 		results.map(async (r) => ({
 			format: r.format,
 			buffer: await injectExif(r.buffer, metadata),
 		})),
 	)
+
+	// WhatsApp silently drops stickers over 1 MB - fail loudly instead.
+	for (const r of tagged) {
+		if (r.buffer.length > maxSize) throw new Error('sticker exceeds the 1 MB cap')
+	}
+	return tagged
 }
 
 /** Terminate worker threads. Call on process shutdown. */
