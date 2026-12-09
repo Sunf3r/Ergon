@@ -4,6 +4,7 @@
 import { analyzeCalendarEvents, type ClassifiedCalendar } from '@util/calendarAnalytics.ts'
 import { type ParsedMenuResult, parseMenuHtml, parseMenuRss } from '@util/menuParser.ts'
 import { diffMenus, type MenuChange, menuSignature } from '@util/menuDiff.ts'
+import { decideMenuPublication } from '@util/menuPublish.ts'
 import { chooseMenu, shouldRetry } from '@util/menuSelection.ts'
 import { updateCalendarCache } from '@plugin/calendarParser.ts'
 import { menuRssUrlFor, menuUrlFor } from '@util/menuDates.ts'
@@ -13,11 +14,6 @@ import { delay, randomDelay } from '@util/functions.ts'
 import { fetchWeatherForecast } from '@util/weather.ts'
 import { sendMsg } from '@util/msgAbstractions.ts'
 import cache from '@plugin/cache.ts'
-
-let day = '',
-	month = ''
-const numPadding = (n: number) => (n < 10 ? '0' + n : n.toString()) // 4 => 04
-updateDate()
 
 export function scheduleURMenuMsg() {
 	// Deno.cron runs in UTC, so we translate UTC-3 (America/Sao_Paulo) to UTC
@@ -83,15 +79,17 @@ async function readParsedMenuCache(): Promise<{ date: string; menu: ParsedMenuRe
 }
 
 async function writeParsedMenuCache(
-	menu: ParsedMenuResult,
+	menu: ParsedMenuResult | null,
 	date: Date = new Date(),
 ): Promise<void> {
-	if (!menu) return
+	const toPersist: ParsedMenuResult = menu && menu.hasMenu
+		? menu
+		: { hasMenu: false, rawFullText: '' } as ParsedMenuResult
 	try {
 		await Deno.mkdir('conf/gen/cache', { recursive: true })
 		await Deno.writeTextFile(
 			'conf/gen/cache/menu_parsed.json',
-			JSON.stringify({ date: todayIso(date), menu }, null, 2),
+			JSON.stringify({ date: todayIso(date), menu: toPersist }, null, 2),
 		)
 	} catch (e) {
 		print('MENUSCRAP', 'Failed to write parsed menu cache', e, 'red')
@@ -108,36 +106,38 @@ function formatDateKey(date: Date): string {
 async function checkForUpdates() {
 	await randomDelay()
 	const menu = await scrapURMenu()
-	if (!menu || !menu.hasMenu) return
+	if (!menu) return
 
 	const prev = await readParsedMenuCache()
 	const today = todayIso()
-	const sameDay = Boolean(prev && prev.date === today)
-	const prevMenu = sameDay ? prev!.menu : null
 
-	if (prevMenu && menuSignature(prevMenu) === menuSignature(menu)) return
+	const decision = decideMenuPublication(prev, menu, today)
 
-	const changes = sameDay ? diffMenus(prevMenu, menu) : []
 	if (
-		sameDay && changes.length === 0 && prevMenu &&
-		menuSignature(prevMenu) !== menuSignature(menu)
+		prev && prev.date === today && prev.menu && menuSignature(prev.menu) === menuSignature(menu)
 	) {
-		// signature changed but no comparable field diff: skip empty update
-		await writeParsedMenuCache(menu)
-		await cache.save()
-		return
-	}
-	if (changes.length === 0 && prevMenu) {
-		// no actionable change
+		// identical signature already cached: do not duplicate
 		await writeParsedMenuCache(menu)
 		await cache.save()
 		return
 	}
 
-	if (changes.length > 0) {
-		print('MENUSCRAP', 'Menu updated', 'blue')
-		await sendURMenu(menu, 1, changes)
+	if (!decision.shouldSend) {
+		if (menu.hasMenu) {
+			await writeParsedMenuCache(menu)
+			await cache.save()
+		} else if (!prev || prev.date !== today) {
+			await writeParsedMenuCache(
+				{ hasMenu: false, rawFullText: '' } as ParsedMenuResult,
+				new Date(),
+			)
+			await cache.save()
+		}
+		return
 	}
+
+	print('MENUSCRAP', 'Menu updated', 'blue')
+	await sendURMenu(menu, 1, decision.changes.length > 0 ? decision.changes : undefined)
 	await writeParsedMenuCache(menu)
 	await cache.save()
 }
@@ -149,7 +149,6 @@ export async function sendURMenu(
 	tomorrowMenu?: ParsedMenuResult | null,
 ) {
 	await randomDelay()
-	updateDate()
 	const date = new Date()
 
 	// 1. Fetch menu if not provided
@@ -186,6 +185,15 @@ export async function sendURMenu(
 
 	if (!hasMenu && !hasCalendar) {
 		print('MENUSCRAP', 'No menu and no calendar events to send.', 'yellow')
+		const prevCache = await readParsedMenuCache()
+		const today = todayIso(date)
+		if (!prevCache || prevCache.date !== today) {
+			await writeParsedMenuCache(
+				{ hasMenu: false, rawFullText: '' } as ParsedMenuResult,
+				date,
+			)
+			await cache.save()
+		}
 		return
 	}
 
@@ -221,16 +229,11 @@ export async function sendURMenu(
 		calendarMeta,
 		menuChanges: changes,
 		tomorrowMenu: tomorrow,
+		bulletinTitle: updated ? '🍽️ *Cardápio atualizado*' : undefined,
 	})
 
 	// 7. Construct full message
-	let msg = ''
-	if (updated) {
-		const dateStr = `${day}/${month}`
-		msg = `🔄 *ATUALIZAÇÃO DO CARDÁPIO* - *${dateStr}*\n\n`
-	}
-
-	msg += summary.trim()
+	const msg = summary.trim()
 
 	const groups = Deno.env.get('DEV')
 		? [Deno.env.get('GROUPS0')!]
@@ -252,7 +255,16 @@ export async function sendURMenu(
 
 async function fetchMenuSource(url: string): Promise<string> {
 	// Timeout so a hung RU site never wedges the bulletin; retries handle transient drops.
-	const res = await fetch(url, { signal: AbortSignal.timeout(10_000) })
+	const res = await fetch(url, {
+		headers: {
+			'user-agent':
+				'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+			'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+			'accept-language': 'pt-BR,pt;q=0.9,en;q=0.8',
+			'cache-control': 'no-cache',
+		},
+		signal: AbortSignal.timeout(25_000),
+	})
 	if (!res.ok) throw new Error(`status=${res.status} url=${url}`)
 	return await res.text()
 }
@@ -262,7 +274,6 @@ export default async function scrapURMenu(
 	date?: Date,
 ): Promise<ParsedMenuResult | null> {
 	const target = date ?? new Date()
-	updateDate()
 
 	const url = menuUrlFor(target, MENU_URL)
 	const rssUrl = menuRssUrlFor(target, MENU_URL)
@@ -303,10 +314,4 @@ export default async function scrapURMenu(
 	await delay(30_000)
 	await randomDelay()
 	return await scrapURMenu(retries + 1, target)
-}
-
-function updateDate() {
-	const date = new Date()
-	day = global.menuDay || numPadding(date.getDate())
-	month = numPadding(date.getMonth() + 1)
 }

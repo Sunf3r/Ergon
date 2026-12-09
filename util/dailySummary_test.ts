@@ -300,8 +300,8 @@ Deno.test('dailySummary: menu changes section lists field diffs', async () => {
 			to: 'virado à paulista',
 		}],
 	})
-	ok(output.includes('🔄 *Cardápio atualizado*'))
-	ok(output.includes('   • lunch - mainDish: - feijoada -> + virado à paulista'))
+	ok(output.includes('🔄 *O que mudou*'))
+	ok(output.includes('   • Almoço - prato principal: de feijoada para virado à paulista'))
 })
 
 Deno.test('dailySummary: eventless day omits calendar and banned phrase', async () => {

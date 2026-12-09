@@ -83,7 +83,12 @@ export function diffMenus(
 	const nextBreakfast = next?.breakfast
 	const prevItems = prevBreakfast?.items
 	const nextItems = nextBreakfast?.items
-	if (!sameItems(normalizeItems(prevItems), normalizeItems(nextItems))) {
+	const breakfastFieldChanged = BREAKFAST_FIELDS.some(
+		(field) => normalize(prevBreakfast?.[field]) !== normalize(nextBreakfast?.[field]),
+	)
+	if (
+		!breakfastFieldChanged && !sameItems(normalizeItems(prevItems), normalizeItems(nextItems))
+	) {
 		changes.push({
 			meal: 'breakfast',
 			field: 'items',
@@ -129,16 +134,40 @@ export function menuSignature(menu: ParsedMenuResult | null): string {
 	})
 }
 
+const MEAL_LABELS: Record<string, string> = {
+	breakfast: 'Café da manhã',
+	lunch: 'Almoço',
+	dinner: 'Jantar',
+	RU: 'RU',
+}
+
+const FIELD_LABELS: Record<string, string> = {
+	mainDish: 'prato principal',
+	optionDish: 'opção',
+	sideDish: 'guarnição',
+	salads: 'saladas',
+	dessert: 'sobremesa',
+	juice: 'suco',
+	items: 'itens',
+	bread: 'pão',
+	milk: 'leite',
+	coffee: 'café',
+	fruit: 'fruta',
+	cardápio: 'cardápio',
+}
+
 export function formatMenuChanges(changes: MenuChange[]): string {
 	if (changes.length === 0) return ''
 	return changes
 		.map((change) => {
+			const mealLabel = MEAL_LABELS[change.meal] ?? change.meal
+			const fieldLabel = FIELD_LABELS[change.field] ?? change.field
 			const diff = change.from && change.to
-				? `- ${change.from} -> + ${change.to}`
+				? `de ${change.from} para ${change.to}`
 				: change.to
 				? `+ ${change.to}`
 				: `- ${change.from}`
-			return `• ${change.meal} - ${change.field}: ${diff}`
+			return `• ${mealLabel} - ${fieldLabel}: ${diff}`
 		})
 		.join('\n')
 }
