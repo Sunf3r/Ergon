@@ -37,5 +37,6 @@ export function calendarYearsForWindow(now: Date, days: number): number[] {
 	const end = new Date(now)
 	end.setDate(end.getDate() + days)
 	if (end.getFullYear() !== now.getFullYear()) years.add(end.getFullYear())
+	if (now.getMonth() === 11) years.add(now.getFullYear() + 1)
 	return [...years].sort((a, b) => a - b)
 }

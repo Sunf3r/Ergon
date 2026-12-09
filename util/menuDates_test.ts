@@ -37,7 +37,16 @@ Deno.test('menuDates: nextWeekdays skips weekends', () => {
 
 Deno.test('menuDates: calendarYearsForWindow crosses year boundary', () => {
 	deepEqual(calendarYearsForWindow(new Date(2026, 11, 29), 7), [2026, 2027])
-	deepEqual(calendarYearsForWindow(new Date(2026, 11, 7), 7), [2026])
+	deepEqual(calendarYearsForWindow(new Date(2026, 11, 7), 7), [2026, 2027])
+})
+
+Deno.test('menuDates: December always includes next year', () => {
+	deepEqual(calendarYearsForWindow(new Date(2026, 11, 7), 7), [2026, 2027])
+	deepEqual(calendarYearsForWindow(new Date(2026, 5, 15), 7), [2026])
+})
+
+Deno.test('menuDates: 29/12 dedup stays unique', () => {
+	deepEqual(calendarYearsForWindow(new Date(2026, 11, 29), 7), [2026, 2027])
 })
 
 Deno.test('weeklyDigest: dependency injection fetches 5 weekdays once each', async () => {

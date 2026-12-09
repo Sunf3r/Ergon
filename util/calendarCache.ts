@@ -1,5 +1,6 @@
 // calendarCache - load multi-year calendar cache with freshness (read-only)
 import type { CalendarEvent } from '@plugin/calendarParser.ts'
+import { calendarYearsForWindow } from '@util/menuDates.ts'
 
 export interface CalendarCache {
 	events: Record<string, CalendarEvent[]>
@@ -19,12 +20,7 @@ export function buildCalendarCache(
 	now: Date = new Date(),
 	lookaheadDays: number = 7,
 ): CalendarCache {
-	const yearsToTry = new Set<number>()
-	const currentYear = now.getFullYear()
-	yearsToTry.add(currentYear)
-	const end = new Date(now)
-	end.setDate(end.getDate() + lookaheadDays)
-	if (end.getFullYear() !== currentYear) yearsToTry.add(end.getFullYear())
+	const yearsToTry = new Set<number>(calendarYearsForWindow(now, lookaheadDays))
 
 	const events: Record<string, CalendarEvent[]> = {}
 	const loadedYears: number[] = []
@@ -71,12 +67,7 @@ export async function loadCalendarCache(
 	lookaheadDays: number = 7,
 	baseDir: string = 'conf/gen/cache',
 ): Promise<CalendarCache> {
-	const yearsToTry = new Set<number>()
-	const currentYear = now.getFullYear()
-	yearsToTry.add(currentYear)
-	const end = new Date(now)
-	end.setDate(end.getDate() + lookaheadDays)
-	if (end.getFullYear() !== currentYear) yearsToTry.add(end.getFullYear())
+	const yearsToTry = new Set<number>(calendarYearsForWindow(now, lookaheadDays))
 
 	const entries: CalendarCacheEntry[] = []
 	for (const y of yearsToTry) {

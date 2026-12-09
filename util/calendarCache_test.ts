@@ -85,3 +85,24 @@ Deno.test('buildCalendarCache missing all -> null/stale', () => {
 	strictEqual(c.updatedAt, null)
 	strictEqual(c.stale, true)
 })
+
+Deno.test('buildCalendarCache December tries next year with only 2027 entry', () => {
+	const now = new Date(2026, 11, 7)
+	const entries = [
+		{
+			year: 2027,
+			events: {
+				'02/01/2027': [{
+					periodo: 'G',
+					grupo: '',
+					responsavel: 'professor',
+					atividade: 'B',
+				}],
+			},
+			mtimeMs: now.getTime(),
+		},
+	]
+	const c = buildCalendarCache(entries, now, 7)
+	deepStrictEqual(c.years, [2027])
+	strictEqual(Object.keys(c.events).includes('02/01/2027'), true)
+})
