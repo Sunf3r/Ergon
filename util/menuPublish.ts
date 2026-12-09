@@ -46,15 +46,3 @@ export function decideMenuPublication(
 	const shouldSend = newlyPublished || changes.length > 0
 	return { changes, shouldSend }
 }
-
-// Aliases for callers/tests using different naming.
-export const decideMenuUpdate = decideMenuPublication
-export const decidePublish = decideMenuPublication
-export const getMenuPublishDecision = decideMenuPublication
-export const getMenuUpdateDecision = decideMenuPublication
-export const menuPublishDecision = decideMenuPublication
-export const evaluateMenuPublication = decideMenuPublication
-export const shouldPublishMenu = decideMenuPublication
-export const shouldSendMenuUpdate = decideMenuPublication
-
-export default decideMenuPublication
