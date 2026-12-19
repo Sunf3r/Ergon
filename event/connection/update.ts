@@ -90,6 +90,8 @@ export default async function (event: Partial<ConnectionState>) {
 			const reconnect = shouldReconnect(exitCode)
 			if (!reconnect) {
 				print('SOCK', 'Logged out', 'red')
+				print('SOCK', 'Waiting 5 minutes before stopping...', 'yellow')
+				await delay(5 * 60 * 1000)
 				Deno.exit(0)
 			}
 			if (isReconnecting) {

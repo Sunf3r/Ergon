@@ -85,7 +85,7 @@ deaf-session watchdog) -> dynamic `import('@plugin/bridge.ts'):startBridge()` ->
   `Deno.exit(0)`. PM2 `kill_timeout: 10s` gives the flush time to finish.
 - Reconnect (`event/connection/update.ts`): QR printed to console; `open` logs stabilized and resets
   both the flap gauges (sliding reconnect window + consecutive-failure counter); `close` checks
-  `DisconnectReason.loggedOut` (exit 0, no retry). Reentrancy guard `isReconnecting`, sliding window
+  `DisconnectReason.loggedOut` (waits 5 min, then exit 0, no retry). Reentrancy guard `isReconnecting`, sliding window
   (3+ reconnects/min -> wait 60s), teardown (`removeAllListeners`, `ws.close`, `end`), code-aware
   backoff (2/2/4/8/15s base per DisconnectReason, x2 per attempt, capped 30s, +/-50% jitter),
   `bot.connect()` with one retry after 15s, then `loadEvents()` + `reattachBridge()` (via
